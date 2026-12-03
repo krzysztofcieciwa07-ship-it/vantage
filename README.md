@@ -99,3 +99,10 @@ No LICENSE file is currently present. The repository is visible on GitHub, but v
 ## Repository governance
 
 Engineering rules and contribution steps are maintained in docs/ENGINEERING_STANDARD.md and CONTRIBUTING.md. Security reporting guidance is in SECURITY.md. Use .github/PULL_REQUEST_TEMPLATE.md for source-SHA-bound verification records. Dependabot checks Python and GitHub Actions dependencies.
+
+
+## Source Trust safety boundary
+
+Source labels supplied in a task are caller-controlled text; they are not authenticated provenance. The standalone prototype accepts only `user_upload`, `public_web`, and `anonymous_tool` as untrusted input classes, applies the same conservative base risk to them, and blocks unknown labels and privileged claims such as `verified_api` and `known_partner`. A privileged classification must not be enabled until a separate attestation component independently verifies the source identity and binds it to the task.
+
+An `ALLOW` verdict is policy eligibility only. The core `AFE.run()` pipeline does not execute side effects, shell commands, or arbitrary code. This remains a policy prototype, not an isolated execution sandbox or production authorization service.
