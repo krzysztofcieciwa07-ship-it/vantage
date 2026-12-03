@@ -78,6 +78,9 @@ The OpenAI-compatible provider reads:
 - `LLM_BASE_URL` (defaults to `https://api.openai.com/v1`)
 - `LLM_API_KEY`
 - `LLM_MODEL` (defaults to `gpt-5` in the current source)
+- `VANTAGE_LLM_ALLOWED_HOSTS` (optional comma-separated exact HTTPS host allowlist; defaults to `api.openai.com`)
+
+Remote LLM endpoints require HTTPS and an exact hostname allowlist entry. HTTP is accepted only for loopback addresses (`localhost`, `127.0.0.1`, `::1`) for local self-hosted providers. URL userinfo, query strings, fragments, unlisted hosts and remote nonstandard HTTPS ports are rejected. HTTP redirects are not followed, preventing bearer credentials from being forwarded to a redirect target.
 
 Never commit API keys. A deterministic provider is used by the checked-in E2E examples.
 
