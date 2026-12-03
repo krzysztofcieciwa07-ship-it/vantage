@@ -4,8 +4,8 @@ import json
 import re
 from pathlib import Path
 
-REPOSITORY_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\Z")
-COMMIT_RE = re.compile(r"[a-fA-F0-9]{40}\\Z")
+REPOSITORY_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+COMMIT_RE = re.compile(r"[a-fA-F0-9]{40}")
 WORKFLOW_PATH = ".github/workflows/verify.yml"
 
 
@@ -79,7 +79,7 @@ def main():
         event = json.loads(args.event.read_text(encoding="utf-8"))
         values = resolve(event, args.repository)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
-        parser.exit(1, f"BLOCKED: {exc}\\n")
+        parser.exit(1, f"BLOCKED: {exc}\n")
     for key, value in values.items():
         print(f"{key}={value}")
 
