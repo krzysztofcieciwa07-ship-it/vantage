@@ -61,6 +61,7 @@ jobs:
             echo "commit=${EXPECTED_COMMIT}"
             echo "workflow=${GITHUB_WORKFLOW}"
             echo "run_id=${GITHUB_RUN_ID}"
+            echo "run_attempt=${GITHUB_RUN_ATTEMPT}"
             echo "python=$(python --version)"
             echo "pytest=$(python -m pytest --version)"
             echo "afe_vantage_sha256=$(sha256sum afe_vantage.py | cut -d' ' -f1)"
@@ -69,7 +70,7 @@ jobs:
           } | tee evidence/vantage-verification.txt
 
       - name: Independent evidence verification
-        run: python tools/verify_evidence.py --expected-commit "$EXPECTED_COMMIT"
+        run: python tools/verify_evidence.py --expected-commit "${EXPECTED_COMMIT}"
 
       - name: Replay from recorded evidence
         shell: bash
@@ -93,7 +94,7 @@ jobs:
               "incident_score": result.incident_score,
               "verdict": result.verdict.value,
           }
-          Path("replay/replay-result.json").write_text(json.dumps(payload, sort_keys=True) + "\n")
+          Path("replay/replay-result.json").write_text(json.dumps(payload, sort_keys=True) + "\\n")
           print("REPLAY: PASS")
           print(json.dumps(payload, sort_keys=True))
           PY
@@ -143,17 +144,26 @@ jobs:
           EXPECTED_ISSUER: https://token.actions.githubusercontent.com
         run: |
           set -euo pipefail
-          cosign verify-blob provenance/anchor.json \
-            --bundle provenance/anchor.sigstore.json \
-            --certificate-identity "$EXPECTED_IDENTITY" \
+          cosign verify-blob provenance/anchor.json \\
+            --bundle provenance/anchor.sigstore.json \\
+            --certificate-identity "$EXPECTED_IDENTITY" \\
             --certificate-oidc-issuer "$EXPECTED_ISSUER"
           cp provenance/anchor.json /tmp/anchor-mutated.json
-          printf '\n' >> /tmp/anchor-mutated.json
+          printf '\\n' >> /tmp/anchor-mutated.json
           if cosign verify-blob /tmp/anchor-mutated.json --bundle provenance/anchor.sigstore.json --certificate-identity "$EXPECTED_IDENTITY" --certificate-oidc-issuer "$EXPECTED_ISSUER"; then
             echo "SIGNATURE_MUTATION_GATE: FAIL (mutated anchor verified)"
             exit 1
           fi
           echo "SIGNATURE_MUTATION_GATE: PASS"
+
+      - name: Bind signing certificate to exact GitHub run and attempt
+        run: |
+          set -euo pipefail
+          python tools/verify_run_invocation.py \\
+            --bundle provenance/anchor.sigstore.json \\
+            --repository "$GITHUB_REPOSITORY" \\
+            --run-id "$GITHUB_RUN_ID" \\
+            --run-attempt "$GITHUB_RUN_ATTEMPT"
 
       - name: Upload verification evidence
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
