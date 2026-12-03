@@ -6,23 +6,17 @@ import sys
 
 import pytest
 from cryptography import x509
-from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID, ObjectIdentifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.verify_run_invocation import (
-    RUN_INVOCATION_OID,
-    der_utf8_string,
-    verify,
-)
+from tools.verify_run_invocation import RUN_INVOCATION_OID, der_utf8_string, verify
 
 REPOSITORY = "krzysztofcieciwa07-ship-it/vantage"
 RUN_ID = 40968975127
 ATTEMPT = 1
-RUN_URI = (
-    f"https://github.com/{REPOSITORY}/actions/runs/{RUN_ID}/attempts/{ATTEMPT}"
-)
+RUN_URI = f"https://github.com/{REPOSITORY}/actions/runs/{RUN_ID}/attempts/{ATTEMPT}"
 
 
 def make_bundle(uri=RUN_URI, oid=RUN_INVOCATION_OID):
@@ -44,10 +38,7 @@ def make_bundle(uri=RUN_URI, oid=RUN_INVOCATION_OID):
         .add_extension(x509.UnrecognizedExtension(oid, encoded), critical=False)
         .sign(signer, hashes.SHA256())
     )
-    der = certificate.public_bytes(x509.Encoding.DER) if hasattr(x509, "Encoding") else None
-    if der is None:
-        from cryptography.hazmat.primitives import serialization
-        der = certificate.public_bytes(serialization.Encoding.DER)
+    der = certificate.public_bytes(serialization.Encoding.DER)
     return {
         "verificationMaterial": {
             "certificate": {"rawBytes": base64.b64encode(der).decode("ascii")}
@@ -91,9 +82,9 @@ def test_wrong_repository_is_rejected():
     [
         b"",
         b"garbage",
-        b"\\x0c\\x03ab",
-        b"\\x0c\\x81\\x01a",
-        b"\\x0c\\x01ab",
+        bytes([0x0C, 0x03, ord("a"), ord("b")]),
+        bytes([0x0C, 0x81, 0x01, ord("a")]),
+        bytes([0x0C, 0x01, ord("a"), ord("b")]),
     ],
 )
 def test_malformed_der_is_rejected(data):
@@ -116,9 +107,7 @@ def test_invalid_or_ambiguous_certificate_material_is_rejected():
             {
                 "verificationMaterial": {
                     "certificate": {"rawBytes": "YQ=="},
-                    "x509CertificateChain": {
-                        "certificates": [{"rawBytes": "Yg=="}]
-                    },
+                    "x509CertificateChain": {"certificates": [{"rawBytes": "Yg=="}]},
                 }
             },
             REPOSITORY,

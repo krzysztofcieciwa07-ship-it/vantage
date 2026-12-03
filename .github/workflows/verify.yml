@@ -94,7 +94,7 @@ jobs:
               "incident_score": result.incident_score,
               "verdict": result.verdict.value,
           }
-          Path("replay/replay-result.json").write_text(json.dumps(payload, sort_keys=True) + "\\n")
+          Path("replay/replay-result.json").write_text(json.dumps(payload, sort_keys=True) + "\n")
           print("REPLAY: PASS")
           print(json.dumps(payload, sort_keys=True))
           PY
@@ -144,12 +144,12 @@ jobs:
           EXPECTED_ISSUER: https://token.actions.githubusercontent.com
         run: |
           set -euo pipefail
-          cosign verify-blob provenance/anchor.json \\
-            --bundle provenance/anchor.sigstore.json \\
-            --certificate-identity "$EXPECTED_IDENTITY" \\
+          cosign verify-blob provenance/anchor.json \
+            --bundle provenance/anchor.sigstore.json \
+            --certificate-identity "$EXPECTED_IDENTITY" \
             --certificate-oidc-issuer "$EXPECTED_ISSUER"
           cp provenance/anchor.json /tmp/anchor-mutated.json
-          printf '\\n' >> /tmp/anchor-mutated.json
+          printf '\n' >> /tmp/anchor-mutated.json
           if cosign verify-blob /tmp/anchor-mutated.json --bundle provenance/anchor.sigstore.json --certificate-identity "$EXPECTED_IDENTITY" --certificate-oidc-issuer "$EXPECTED_ISSUER"; then
             echo "SIGNATURE_MUTATION_GATE: FAIL (mutated anchor verified)"
             exit 1
@@ -159,10 +159,10 @@ jobs:
       - name: Bind signing certificate to exact GitHub run and attempt
         run: |
           set -euo pipefail
-          python tools/verify_run_invocation.py \\
-            --bundle provenance/anchor.sigstore.json \\
-            --repository "$GITHUB_REPOSITORY" \\
-            --run-id "$GITHUB_RUN_ID" \\
+          python tools/verify_run_invocation.py \
+            --bundle provenance/anchor.sigstore.json \
+            --repository "$GITHUB_REPOSITORY" \
+            --run-id "$GITHUB_RUN_ID" \
             --run-attempt "$GITHUB_RUN_ATTEMPT"
 
       - name: Upload verification evidence

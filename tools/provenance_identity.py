@@ -4,8 +4,8 @@ import json
 import re
 from pathlib import Path
 
-REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\Z")
-COMMIT_PATTERN = re.compile(r"[a-fA-F0-9]{40}\\Z")
+REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+COMMIT_PATTERN = re.compile(r"[a-fA-F0-9]{40}\Z")
 WORKFLOW_PATH = ".github/workflows/verify.yml"
 WORKFLOW_NAME = "Vantage Verify"
 WORKFLOW_ID = 362293558
@@ -24,9 +24,12 @@ def resolve(event, repository):
     workflow = event.get("workflow")
     if not isinstance(workflow, dict):
         raise ValueError("missing source workflow metadata")
-    if (type(workflow.get("id")) is not int or workflow["id"] != WORKFLOW_ID
-            or workflow.get("name") != WORKFLOW_NAME
-            or workflow.get("path") != WORKFLOW_PATH):
+    if (
+        type(workflow.get("id")) is not int
+        or workflow["id"] != WORKFLOW_ID
+        or workflow.get("name") != WORKFLOW_NAME
+        or workflow.get("path") != WORKFLOW_PATH
+    ):
         raise ValueError("source workflow metadata mismatch")
 
     run = event.get("workflow_run")
@@ -35,8 +38,12 @@ def resolve(event, repository):
     source_repository = run.get("repository")
     if not isinstance(source_repository, dict) or source_repository.get("full_name") != repository:
         raise ValueError("source repository mismatch")
-    if (type(run.get("workflow_id")) is not int or run["workflow_id"] != WORKFLOW_ID
-            or run.get("name") != WORKFLOW_NAME or run.get("path") != WORKFLOW_PATH):
+    if (
+        type(run.get("workflow_id")) is not int
+        or run["workflow_id"] != WORKFLOW_ID
+        or run.get("name") != WORKFLOW_NAME
+        or run.get("path") != WORKFLOW_PATH
+    ):
         raise ValueError("source workflow run identity mismatch")
     if run.get("status") != "completed" or run.get("conclusion") != "success":
         raise ValueError("source workflow is not a successful completed run")
@@ -72,9 +79,7 @@ def resolve(event, repository):
         raise ValueError("unsupported source event")
 
     return {
-        "EXPECTED_IDENTITY": (
-            f"https://github.com/{repository}/{WORKFLOW_PATH}@{expected_ref}"
-        ),
+        "EXPECTED_IDENTITY": f"https://github.com/{repository}/{WORKFLOW_PATH}@{expected_ref}",
         "EXPECTED_COMMIT": sha,
         "EXPECTED_RUN_ID": str(run_id),
         "EXPECTED_RUN_ATTEMPT": str(run_attempt),
@@ -90,7 +95,7 @@ def main():
         event = json.loads(args.event.read_text(encoding="utf-8"))
         values = resolve(event, args.repository)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
-        parser.exit(1, f"BLOCKED: {exc}\\n")
+        parser.exit(1, f"BLOCKED: {exc}\n")
     for key, value in values.items():
         print(f"{key}={value}")
 

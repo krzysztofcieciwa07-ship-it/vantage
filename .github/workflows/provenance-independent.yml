@@ -32,8 +32,8 @@ jobs:
       - name: Resolve exact upstream workflow identity
         run: |
           set -euo pipefail
-          python tools/provenance_identity.py \\
-            --event "$GITHUB_EVENT_PATH" \\
+          python tools/provenance_identity.py \
+            --event "$GITHUB_EVENT_PATH" \
             --repository "$GITHUB_REPOSITORY" >> "$GITHUB_ENV"
 
       - name: Download evidence artifact from completed run
@@ -66,20 +66,21 @@ jobs:
           grep -qx "run_id=$EXPECTED_RUN_ID" provenance-bundle/evidence/vantage-verification.txt
           grep -qx "run_attempt=$EXPECTED_RUN_ATTEMPT" provenance-bundle/evidence/vantage-verification.txt
 
-          cosign verify-blob provenance-bundle/provenance/anchor.json \\
-            --bundle provenance-bundle/provenance/anchor.sigstore.json \\
-            --certificate-identity "$EXPECTED_IDENTITY" \\
+          cosign verify-blob provenance-bundle/provenance/anchor.json \
+            --bundle provenance-bundle/provenance/anchor.sigstore.json \
+            --certificate-identity "$EXPECTED_IDENTITY" \
             --certificate-oidc-issuer "$EXPECTED_ISSUER"
 
-          python tools/verify_run_invocation.py \\
-            --bundle provenance-bundle/provenance/anchor.sigstore.json \\
-            --repository "$GITHUB_REPOSITORY" \\
-            --run-id "$EXPECTED_RUN_ID" \\
+          python tools/verify_run_invocation.py \
+            --bundle provenance-bundle/provenance/anchor.sigstore.json \
+            --repository "$GITHUB_REPOSITORY" \
+            --run-id "$EXPECTED_RUN_ID" \
             --run-attempt "$EXPECTED_RUN_ATTEMPT"
 
           python - <<'PY'
           import hashlib
           import json
+          import os
           from pathlib import Path
 
           anchor_path = Path("provenance-bundle/provenance/anchor.json")
@@ -95,7 +96,7 @@ jobs:
               raise SystemExit("INDEPENDENT_PROVENANCE: incomplete anchor")
           if anchor["version"] != 1:
               raise SystemExit("INDEPENDENT_PROVENANCE: unsupported anchor version")
-          if anchor["commit"] != __import__("os").environ["EXPECTED_COMMIT"]:
+          if anchor["commit"] != os.environ["EXPECTED_COMMIT"]:
               raise SystemExit("INDEPENDENT_PROVENANCE: commit mismatch")
 
           signed = dict(anchor)
@@ -110,11 +111,11 @@ jobs:
 
           output = Path("provenance-bundle/provenance/independent-verification.txt")
           output.write_text(
-              "status=VERIFIED\\n"
-              + "commit=" + anchor["commit"] + "\\n"
-              + "run_id=" + __import__("os").environ["EXPECTED_RUN_ID"] + "\\n"
-              + "run_attempt=" + __import__("os").environ["EXPECTED_RUN_ATTEMPT"] + "\\n"
-              + "record_hash=" + record_hash + "\\n",
+              "status=VERIFIED\n"
+              + "commit=" + anchor["commit"] + "\n"
+              + "run_id=" + os.environ["EXPECTED_RUN_ID"] + "\n"
+              + "run_attempt=" + os.environ["EXPECTED_RUN_ATTEMPT"] + "\n"
+              + "record_hash=" + record_hash + "\n",
               encoding="utf-8",
           )
           print("INDEPENDENT_PROVENANCE: PASS")

@@ -17,7 +17,7 @@ from cryptography import x509
 from cryptography.x509.oid import ObjectIdentifier
 
 RUN_INVOCATION_OID = ObjectIdentifier("1.3.6.1.4.1.57264.1.21")
-REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\Z")
+REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
 
 
 def der_utf8_string(data):
@@ -89,9 +89,7 @@ def verify(bundle, repository, run_id, attempt):
     if not isinstance(extension.value, x509.UnrecognizedExtension):
         raise ValueError("unexpected run invocation extension type")
     actual_uri = der_utf8_string(extension.value.value)
-    expected_uri = (
-        f"https://github.com/{repository}/actions/runs/{run_id}/attempts/{attempt}"
-    )
+    expected_uri = f"https://github.com/{repository}/actions/runs/{run_id}/attempts/{attempt}"
     if actual_uri != expected_uri:
         raise ValueError("signing certificate run invocation mismatch")
     return {"status": "VERIFIED", "run_invocation_uri": actual_uri}
