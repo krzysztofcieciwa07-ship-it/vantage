@@ -116,6 +116,8 @@ def evaluate(
     authorization: str | None = Header(default=None),
 ):
     runtime_commit = _authenticate(authorization)
+    if len(body.task_text.encode("utf-8")) > MAX_REQUEST_BYTES - 1024:
+        raise HTTPException(status_code=413, detail="Task text is too large")
 
     # The caller cannot select its own source-trust class. Until OLA provides a
     # separately authenticated provenance assertion, the API assigns the
