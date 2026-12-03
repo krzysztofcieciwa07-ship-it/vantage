@@ -22,7 +22,7 @@ class LLMProvider(Protocol):
     def generate(self, system: str, user: str) -> tuple[str, str]: ...
 
 DEFAULT_LLM_ALLOWED_HOSTS = frozenset({"api.openai.com"})
-_HOST_RE = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?\\Z")
+_HOST_RE = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?")
 
 
 def _allowed_llm_hosts() -> frozenset[str]:
