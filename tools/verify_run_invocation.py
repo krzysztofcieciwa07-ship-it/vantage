@@ -78,13 +78,17 @@ def verify(bundle, repository, run_id, attempt):
     if type(run_id) is not int or run_id < 1 or type(attempt) is not int or attempt < 1:
         raise ValueError("invalid expected run or attempt")
 
+    # Preserve structural bundle errors as specific fail-closed diagnostics.
+    certificate_der = _certificate_der(bundle)
     try:
-        certificate = x509.load_der_x509_certificate(_certificate_der(bundle))
+        certificate = x509.load_der_x509_certificate(certificate_der)
+    except (ValueError, TypeError) as exc:
+        raise ValueError("invalid signing certificate") from exc
+
+    try:
         extension = certificate.extensions.get_extension_for_oid(RUN_INVOCATION_OID)
     except x509.ExtensionNotFound as exc:
         raise ValueError("missing Fulcio run invocation OID") from exc
-    except (ValueError, TypeError) as exc:
-        raise ValueError("invalid signing certificate") from exc
 
     if not isinstance(extension.value, x509.UnrecognizedExtension):
         raise ValueError("unexpected run invocation extension type")
