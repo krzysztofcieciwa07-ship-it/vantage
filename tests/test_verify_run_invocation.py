@@ -67,7 +67,7 @@ def test_missing_or_mislabelled_extension_is_blocked():
 
 
 def test_invalid_der_and_certificate_material_are_blocked():
-    for value in (b"", b"garbage", b"\\x0c\\x03ab", b"\\x0c\\x81\\x01a", b"\\x0c\\x01ab"):
+    for value in (b"", b"garbage", bytes([0x0C, 3, 97, 98]), bytes([0x0C, 0x81, 1, 97]), bytes([0x0C, 1, 97, 98])):
         with pytest.raises(ValueError):
             der_utf8_string(value)
     with pytest.raises(ValueError, match="invalid signing certificate encoding"):
