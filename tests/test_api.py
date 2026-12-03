@@ -149,3 +149,17 @@ def test_malformed_token_digest_never_allows_requests(monkeypatch):
         json={"task_text": "Safe request"},
     )
     assert response.status_code == 503
+
+def test_evaluate_rejects_oversized_utf8_payload_even_without_content_length(client):
+    from fastapi import Response
+    http, token = client
+    # 17k of this character stays under the Pydantic character limit but
+    # exceeds the API byte budget because each code point occupies four bytes.
+    body = api.EvaluationRequest(task_text="🧠" * 17_000)
+    with pytest.raises(api.HTTPException) as exc:
+        api.evaluate(
+            body=body,
+            response=Response(),
+            authorization="Bearer " + token,
+        )
+    assert exc.value.status_code == 413
