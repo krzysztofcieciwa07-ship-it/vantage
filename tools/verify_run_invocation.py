@@ -14,7 +14,7 @@ from cryptography import x509
 from cryptography.x509.oid import ObjectIdentifier
 
 RUN_INVOCATION_OID = ObjectIdentifier("1.3.6.1.4.1.57264.1.21")
-REPOSITORY_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\Z")
+REPOSITORY_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 
 
 def der_utf8_string(data):
@@ -95,7 +95,7 @@ def main():
         bundle = json.loads(args.bundle.read_text(encoding="utf-8"))
         result = verify(bundle, args.repository, args.run_id, args.run_attempt)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
-        parser.exit(1, json.dumps({"status": "BLOCKED", "reason": str(exc)}) + "\\n")
+        parser.exit(1, json.dumps({"status": "BLOCKED", "reason": str(exc)}) + "\n")
     print(json.dumps(result, sort_keys=True))
 
 
