@@ -121,3 +121,14 @@ def test_cli_accepts_exact_run_invocation(tmp_path):
     assert result.returncode == 0, result.stderr.decode("utf-8", "replace")
     assert "RUN_INVOCATION: PASS" in result.stdout.decode("utf-8", "replace")
 
+
+
+def test_verify_workflow_checks_real_run_invocation_after_cosign(tmp_path):
+    workflow_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "verify.yml"
+    workflow = workflow_path.read_text(encoding="utf-8")
+    signature_check = workflow.index("cosign verify-blob provenance/anchor.json")
+    invocation_check = workflow.index("python tools/verify_run_invocation.py")
+    evidence_upload = workflow.index("      - name: Upload verification evidence")
+    assert signature_check < invocation_check < evidence_upload
+    assert '--run-id "$GITHUB_RUN_ID"' in workflow
+    assert '--run-attempt "$GITHUB_RUN_ATTEMPT"' in workflow
