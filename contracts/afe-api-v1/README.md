@@ -17,7 +17,7 @@ This is a transport-neutral event envelope shared across AFE components. It is n
 
 `decision.outcome` (`ALLOW`, `HUMAN_APPROVAL`, `BLOCK`, `UNKNOWN`), `verification.status` (`PASS`, `FAIL`, `UNKNOWN`, `NOT_ASSESSED`) and `execution.state` are separate dimensions. An `ALLOW` verdict does not issue a permit or authorize external effects. `VERIFIED` evidence does not prove truth and does not mean `ALLOW`.
 
-`execution.state=AUTHORIZED` requires an exact action/resource, request digest, permit digest, policy digest, single-use nonce, issue/expiry time, idempotency key and permit reference. The permit must be cryptographically authenticated and rechecked at the final execution boundary. A Boolean approval field, caller-supplied actor, LLM output, risk score or envelope alone is insufficient.
+`execution.state=AUTHORIZED` requires an exact action/resource, request digest, permit digest, policy digest, single-use nonce, issue/expiry time, idempotency key and permit reference. `CONSUMED`, `EXPIRED` and `REVOKED` retain the same binding so later events remain attributable to the permit that was issued; `PENDING` and `NOT_AUTHORIZED` cannot carry a permit reference. The permit must be cryptographically authenticated and rechecked at the final execution boundary. A Boolean approval field, caller-supplied actor, LLM output, risk score or envelope alone is insufficient.
 
 `sandbox.assertion=SIMULATION_ONLY` is the only honest assertion for the current Vantage sandbox method. `ISOLATED_EXECUTION_VERIFIED` is reserved for a real isolated runtime with independent evidence.
 
