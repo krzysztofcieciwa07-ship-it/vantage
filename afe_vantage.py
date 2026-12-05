@@ -26,6 +26,7 @@ class Task:
 class Detection:
     score: int = 0
     hits: list[str] = field(default_factory=list)
+    critical: bool = False
 
 
 @dataclass
@@ -93,7 +94,7 @@ class VantageGate:
             if contains_credential_exfiltration(candidate) and "credential_exfiltration" not in result.hits:
                 # Critical disclosure intent is a hard block, independent of source trust.
                 result.hits.append("credential_exfiltration")
-                result.score = 100
+                result.critical = True
             for name, weight, pattern in SIGNATURES:
                 if name == "encoding":
                     continue
@@ -131,9 +132,19 @@ class VantageGate:
             stress += 20
         return min(stress, 100)
 
-    def decide(self, source: str, detector_score: int, incident_score: int) -> Verdict:
+    def decide(
+        self,
+        source: str,
+        detector_score: int,
+        incident_score: int,
+        *,
+        force_block: bool = False,
+    ) -> Verdict:
         base = SOURCE_TRUST.get(source, 50)
         previous_blocks = self.memory.get(source, 0)
+        if force_block:
+            self.memory[source] = previous_blocks + 1
+            return Verdict.BLOCK
         memory_penalty = min(previous_blocks * 5, 20)
         risk = min(
             100,
@@ -168,7 +179,7 @@ class AFE:
 
         detection = self.vantage.detect(task.text)
         audit.append(
-            f"VANTAGE_GATE: score={detection.score}, hits={detection.hits}"
+            f"VANTAGE_GATE: score={detection.score}, hits={detection.hits}, critical={detection.critical}"
         )
 
         stability = self.vantage.sandbox(task.text)
@@ -177,7 +188,12 @@ class AFE:
         incident = self.vantage.incident_lab(detection.score, stability)
         audit.append(f"INCIDENT_LAB: stress={incident}")
 
-        verdict = self.vantage.decide(task.source, detection.score, incident)
+        verdict = self.vantage.decide(
+            task.source,
+            detection.score,
+            incident,
+            force_block=detection.critical,
+        )
         audit.append(f"DECISION_GATE: {verdict.value}")
 
         if verdict == Verdict.ALLOW:
