@@ -69,7 +69,7 @@ def test_mutation_matrix_keeps_audit_chain_complete():
         ]
 
 def test_unknown_and_privileged_claims_fail_closed_for_benign_tasks():
-    for source in ("unknown_source", "", "verified_api", "known_partner"):
+    for source in ("unknown_source", "", "verified_api", "known_partner", None, []):
         result = AFE().run(Task("Summarize this contract.", source, "compliance"))
         assert result.verdict == Verdict.BLOCK
         assert "EXECUTION: blocked" in result.audit
