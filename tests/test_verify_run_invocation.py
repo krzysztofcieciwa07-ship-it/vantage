@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import base64
+import json
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -94,3 +96,28 @@ def test_malformed_rawbytes_is_rejected(raw_bytes):
             12345,
             2,
         )
+
+def test_cli_accepts_exact_run_invocation(tmp_path):
+    bundle_path = tmp_path / "bundle.json"
+    bundle_path.write_text(
+        json.dumps(make_bundle(REPO, 12345, 2)),
+        encoding="utf-8",
+    )
+    helper_path = Path(__file__).resolve().parents[1] / "tools" / "verify_run_invocation.py"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(helper_path),
+            "--bundle", str(bundle_path),
+            "--repository", REPO,
+            "--run-id", "12345",
+            "--run-attempt", "2",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr.decode("utf-8", "replace")
+    assert "RUN_INVOCATION: PASS" in result.stdout.decode("utf-8", "replace")
+
