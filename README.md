@@ -8,7 +8,7 @@ This README describes the code present on the repository's `main` baseline. A wo
 
 | Path | Actual role |
 |---|---|
-| `afe_vantage.py` | Main AFE/Vantage prototype: text-pattern detection, Unicode normalization, one-layer Base64 inspection, deterministic synthetic stability score, incident score, source trust weights, and ALLOW/HUMAN_APPROVAL/BLOCK decision. |
+| `afe_vantage.py` | Main AFE/Vantage prototype: text-pattern detection, Unicode normalization, one-layer Base64 inspection, deterministic synthetic stability score, incident score, caller-controlled source-label validation with a conservative equal-risk policy, and ALLOW/HUMAN_APPROVAL/BLOCK decision. |
 | `llm_runtime.py` | OpenAI-compatible HTTP provider, deterministic test provider, fallback wrapper, and LLM runtime behind the AFE decision. |
 | `hybrid_runtime.py` | Two-provider wrapper. It compares exact output strings and withholds a conflicting result for human review. |
 | `run_e2e.py`, `run_hybrid_e2e.py` | Deterministic end-to-end demonstrations using test providers. |
@@ -22,7 +22,7 @@ This README describes the code present on the repository's `main` baseline. A wo
 
 - The `sandbox()` method in `afe_vantage.py` calculates a deterministic value from a SHA-256 digest. It does **not** execute code in an isolated sandbox or measure runtime stability.
 - The detector is a finite pattern/normalization heuristic. It is not a trained classifier, complete prompt-injection detector, or guarantee against novel/adversarial inputs.
-- Source trust weights and the in-memory block counter are prototype policy inputs, not a validated risk model or durable reputation system.
+- Accepted caller-supplied source labels currently share one conservative base risk; privileged claims and unknown labels are blocked. The in-memory block counter is not a validated reputation system.
 - `LLMRuntime` uses an OpenAI-compatible HTTP API when configured. CI demonstrations use `DeterministicProvider`; these do not prove a live model call.
 - `HybridLLMRuntime` tests exact text equality between provider outputs. Agreement does not establish factual correctness or independent verification.
 - The fallback wrapper can switch to a deterministic provider after a primary provider exception. A successful fallback is not evidence that the primary model was available.
@@ -99,3 +99,10 @@ No LICENSE file is currently present. The repository is visible on GitHub, but v
 ## Repository governance
 
 Engineering rules and contribution steps are maintained in docs/ENGINEERING_STANDARD.md and CONTRIBUTING.md. Security reporting guidance is in SECURITY.md. Use .github/PULL_REQUEST_TEMPLATE.md for source-SHA-bound verification records. Dependabot checks Python and GitHub Actions dependencies.
+
+
+## Source Trust safety boundary
+
+Source labels supplied in a task are caller-controlled text; they are not authenticated provenance. The standalone prototype accepts only `user_upload`, `public_web`, and `anonymous_tool` as untrusted input classes, applies the same conservative base risk to them, and blocks unknown labels and privileged claims such as `verified_api` and `known_partner`. A privileged classification must not be enabled until a separate attestation component independently verifies the source identity and binds it to the task.
+
+An `ALLOW` verdict is policy eligibility only. The core `AFE.run()` pipeline does not execute side effects, shell commands, or arbitrary code. This remains a policy prototype, not an isolated execution sandbox or production authorization service.
