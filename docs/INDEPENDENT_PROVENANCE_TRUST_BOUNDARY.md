@@ -10,6 +10,8 @@ The independent workflow checks out verifier code at `${{ github.sha }}`, the ex
 
 Verifier helpers validate untrusted workflow-event fields and the downloaded Sigstore bundle. They do not execute files from the evidence artifact. Cosign must verify the signature and certificate chain before the Run Invocation URI helper processes the authenticated bundle.
 
+The Run Invocation helper accepts the Sigstore v0.3 `verificationMaterial.certificate.rawBytes` representation and rejects an alternative or simultaneous `x509CertificateChain` representation rather than guessing which certificate should be trusted.
+
 ## Permissions and validation
 
 The workflow has read-only GitHub permissions (`actions: read`, `contents: read`). Static contract tests and the normal PR CI validate the proposed files; after merge, the default-branch `workflow_run` job must pass against a real signed artifact before claiming independent provenance verification is operational.
