@@ -1,20 +1,24 @@
-"""Verify the Sigstore certificate Run Invocation URI against exact GitHub run metadata.
+"""Verify the Sigstore certificate Run Invocation URI against exact run metadata.
 
-The verifier consumes the Sigstore bundle only after cosign has validated the
-signature and certificate chain. It does not trust event fields embedded in
-the downloaded artifact.
+Sigstore bundle v0.3 stores the certificate as verificationMaterial.certificate.rawBytes.
+This module extracts the certificate extension from the DER certificate after Cosign
+has authenticated the bundle. It intentionally does not trust event fields from the
+artifact and fails closed on malformed or missing certificate material.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
-REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
-POSITIVE_INT_RE = re.compile(r"[1-9][0-9]*\Z")
+REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\Z")
+POSITIVE_INT_RE = re.compile(r"[1-9][0-9]*\\Z")
 RUN_URI_PREFIX = "https://github.com/"
+RUN_INVOCATION_OID = "1.3.6.1.4.1.57264.1.21"
 
 
 def _load_bundle(path: Path) -> dict[str, Any]:
@@ -27,6 +31,54 @@ def _load_bundle(path: Path) -> dict[str, Any]:
     return data
 
 
+def _certificate_der(bundle: dict[str, Any]) -> bytes:
+    material = bundle.get("verificationMaterial")
+    if not isinstance(material, dict):
+        raise ValueError("missing verification material")
+    certificate = material.get("certificate")
+    if not isinstance(certificate, dict):
+        raise ValueError("missing certificate in Sigstore bundle")
+    raw_bytes = certificate.get("rawBytes")
+    if not isinstance(raw_bytes, str) or not raw_bytes:
+        raise ValueError("missing certificate rawBytes")
+    try:
+        der = base64.b64decode(raw_bytes, validate=True)
+    except (ValueError, TypeError) as exc:
+        raise ValueError("certificate rawBytes is not valid base64") from exc
+    if not der or len(der) > 64 * 1024:
+        raise ValueError("certificate DER size is invalid")
+    return der
+
+
+def _extract_run_invocation_uri(certificate_der: bytes) -> str:
+    # OpenSSL parses the DER X.509 certificate and prints only the requested
+    # extension. No shell is involved; input bytes are passed through stdin.
+    try:
+        result = subprocess.run(
+            ["openssl", "x509", "-inform", "DER", "-noout", "-ext", RUN_INVOCATION_OID],
+            input=certificate_der,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+            timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError("unable to parse Sigstore X.509 certificate") from exc
+    if result.returncode != 0:
+        raise ValueError("invalid Sigstore X.509 certificate")
+    output = result.stdout.decode("utf-8", "strict")
+    marker = RUN_INVOCATION_OID + ":"
+    if marker not in output:
+        raise ValueError("missing Fulcio Run Invocation URI extension")
+    value = output.split(marker, 1)[1].strip()
+    if not value.startswith("URI:"):
+        raise ValueError("Run Invocation extension is not a URI")
+    uri = value[4:].strip()
+    if not uri or "\\n" in uri or "\\r" in uri:
+        raise ValueError("Run Invocation URI is malformed")
+    return uri
+
+
 def verify(bundle: dict[str, Any], repository: str, run_id: int, run_attempt: int) -> None:
     if not isinstance(repository, str) or not REPO_RE.fullmatch(repository):
         raise ValueError("invalid repository")
@@ -35,17 +87,8 @@ def verify(bundle: dict[str, Any], repository: str, run_id: int, run_attempt: in
     if type(run_attempt) is not int or run_attempt < 1:
         raise ValueError("invalid run attempt")
 
-    cert = bundle.get("verificationMaterial", {}).get("certificate")
-    if not isinstance(cert, dict):
-        raise ValueError("missing certificate in verified bundle")
-    extensions = cert.get("extensions")
-    if not isinstance(extensions, dict):
-        raise ValueError("missing certificate extensions")
-    invocation_uri = extensions.get("1.3.6.1.4.1.57264.1.21")
-    if not isinstance(invocation_uri, str):
-        raise ValueError("missing Fulcio Run Invocation URI")
-
-    # Sigstore's GitHub Actions URI uses /actions/runs/<id>/attempts/<attempt>.
+    cert_der = _certificate_der(bundle)
+    invocation_uri = _extract_run_invocation_uri(cert_der)
     expected = f"{RUN_URI_PREFIX}{repository}/actions/runs/{run_id}/attempts/{run_attempt}"
     if invocation_uri != expected:
         raise ValueError("Fulcio Run Invocation URI mismatch")
