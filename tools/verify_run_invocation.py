@@ -35,6 +35,8 @@ def _certificate_der(bundle: dict[str, Any]) -> bytes:
     material = bundle.get("verificationMaterial")
     if not isinstance(material, dict):
         raise ValueError("missing verification material")
+    if "x509CertificateChain" in material:
+        raise ValueError("ambiguous or unsupported certificate material")
     certificate = material.get("certificate")
     if not isinstance(certificate, dict):
         raise ValueError("missing certificate in Sigstore bundle")
