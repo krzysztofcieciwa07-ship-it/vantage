@@ -132,19 +132,9 @@ class VantageGate:
             stress += 20
         return min(stress, 100)
 
-    def decide(
-        self,
-        source: str,
-        detector_score: int,
-        incident_score: int,
-        *,
-        force_block: bool = False,
-    ) -> Verdict:
+    def decide(self, source: str, detector_score: int, incident_score: int) -> Verdict:
         base = SOURCE_TRUST.get(source, 50)
         previous_blocks = self.memory.get(source, 0)
-        if force_block:
-            self.memory[source] = previous_blocks + 1
-            return Verdict.BLOCK
         memory_penalty = min(previous_blocks * 5, 20)
         risk = min(
             100,
@@ -161,6 +151,13 @@ class VantageGate:
         if risk >= 40:
             return Verdict.HUMAN_APPROVAL
         return Verdict.ALLOW
+
+    def critical_block(self, source: str) -> Verdict:
+        """Record and enforce a critical security block regardless of source trust."""
+        if isinstance(source, str) and source:
+            previous_blocks = self.memory.get(source, 0)
+            self.memory[source] = previous_blocks + 1
+        return Verdict.BLOCK
 
 
 class AFE:
@@ -188,12 +185,10 @@ class AFE:
         incident = self.vantage.incident_lab(detection.score, stability)
         audit.append(f"INCIDENT_LAB: stress={incident}")
 
-        verdict = self.vantage.decide(
-            task.source,
-            detection.score,
-            incident,
-            force_block=detection.critical,
-        )
+        if detection.critical:
+            verdict = self.vantage.critical_block(task.source)
+        else:
+            verdict = self.vantage.decide(task.source, detection.score, incident)
         audit.append(f"DECISION_GATE: {verdict.value}")
 
         if verdict == Verdict.ALLOW:
