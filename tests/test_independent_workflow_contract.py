@@ -34,3 +34,19 @@ def test_independent_verifier_is_read_only():
     assert "actions: read" in text
     assert "contents: read" in text
     assert "contents: write" not in text
+
+
+def test_independent_workflow_only_accepts_direct_main_runs():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "github.event.workflow_run.event == 'push'" in text
+    assert "github.event.workflow_run.event == 'workflow_dispatch'" in text
+    assert "github.event.workflow_run.head_branch == 'main'" in text
+    assert "event == 'pull_request'" not in text
+
+
+def test_source_evidence_records_run_attempt_before_signing():
+    verify_workflow = ROOT / ".github" / "workflows" / "verify.yml"
+    text = verify_workflow.read_text(encoding="utf-8")
+    run_attempt = text.index('echo "run_attempt=${GITHUB_RUN_ATTEMPT}"')
+    anchor = text.index("python tools/provenance_anchor.py build")
+    assert run_attempt < anchor
