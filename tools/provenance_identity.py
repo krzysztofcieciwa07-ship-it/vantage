@@ -68,33 +68,14 @@ def resolve(event: Any, repository: str) -> dict[str, str]:
         raise ValueError("invalid source run attempt")
 
     event_type = run.get("event")
-    if event_type == "pull_request":
-        pull_requests = run.get("pull_requests")
-        if not isinstance(pull_requests, list) or len(pull_requests) != 1:
-            raise ValueError("pull request identity missing or ambiguous")
-        pr = pull_requests[0]
-        if not isinstance(pr, dict) or type(pr.get("number")) is not int or pr["number"] < 1:
-            raise ValueError("invalid pull request number")
-        head = pr.get("head")
-        base = pr.get("base")
-        if not isinstance(head, dict) or head.get("sha") != sha:
-            raise ValueError("pull request source commit mismatch")
-        base_repository = base.get("repo") if isinstance(base, dict) else None
-        if not isinstance(base_repository, dict) or base_repository.get("full_name") != repository:
-            raise ValueError("pull request base repository mismatch")
-        if base.get("ref") != "main":
-            raise ValueError("pull requests must target the protected main branch")
-        if not isinstance(head.get("repo"), dict) or head["repo"].get("full_name") != repository:
-            raise ValueError("fork pull request sources are not eligible")
-        expected_ref = f"refs/pull/{pr['number']}/merge"
-    elif event_type in ("push", "workflow_dispatch"):
-        if run.get("head_branch") != "main":
-            raise ValueError("only main-branch direct runs are eligible")
-        if run.get("head_repository", {}).get("full_name") != repository:
-            raise ValueError("main-branch source repository mismatch")
-        expected_ref = "refs/heads/main"
-    else:
-        raise ValueError("unsupported source event")
+    if event_type not in ("push", "workflow_dispatch"):
+        raise ValueError("only direct default-branch runs are eligible for independent provenance")
+    if run.get("head_branch") != "main":
+        raise ValueError("only main-branch direct runs are eligible")
+    head_repository = run.get("head_repository")
+    if not isinstance(head_repository, dict) or head_repository.get("full_name") != repository:
+        raise ValueError("main-branch source repository mismatch")
+    expected_ref = "refs/heads/main"
 
     return {
         "EXPECTED_IDENTITY": f"https://github.com/{repository}/{WORKFLOW_PATH}@{expected_ref}",
