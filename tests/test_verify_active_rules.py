@@ -1,4 +1,8 @@
-from tools.verify_active_rules import EXPECTED_CHECKS, validate_active_rules
+from tools.verify_active_rules import (
+    EXPECTED_CHECKS,
+    GITHUB_ACTIONS_INTEGRATION_ID,
+    validate_active_rules,
+)
 import pytest
 
 
@@ -20,7 +24,10 @@ def _valid_rules():
             "type": "required_status_checks",
             "parameters": {
                 "strict_required_status_checks_policy": True,
-                "required_status_checks": [{"context": name} for name in sorted(EXPECTED_CHECKS)],
+                "required_status_checks": [
+                    {"context": name, "integration_id": GITHUB_ACTIONS_INTEGRATION_ID}
+                    for name in sorted(EXPECTED_CHECKS)
+                ],
             },
         },
     ]
@@ -76,5 +83,15 @@ def test_rejects_non_strict_or_missing_required_ci_contexts():
     rules = _valid_rules()
     status_rule = next(rule for rule in rules if rule["type"] == "required_status_checks")
     status_rule["parameters"]["required_status_checks"].pop()
+    with pytest.raises(ValueError, match="ACTIVE_REQUIRED_STATUS_CHECK_POLICY_INCOMPLETE"):
+        validate_active_rules(rules)
+
+
+
+@pytest.mark.parametrize("integration_id", [None, 0, 1, "15368", True])
+def test_rejects_required_status_checks_not_bound_to_github_actions(integration_id):
+    rules = _valid_rules()
+    status_rule = next(rule for rule in rules if rule["type"] == "required_status_checks")
+    status_rule["parameters"]["required_status_checks"][0]["integration_id"] = integration_id
     with pytest.raises(ValueError, match="ACTIVE_REQUIRED_STATUS_CHECK_POLICY_INCOMPLETE"):
         validate_active_rules(rules)
