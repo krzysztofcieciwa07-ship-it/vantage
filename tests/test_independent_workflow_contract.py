@@ -6,7 +6,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "provenance-independent.yml"
 
 def test_independent_verifier_checks_out_protected_main_before_artifact_download():
     text = WORKFLOW.read_text(encoding="utf-8")
-    checkout = text.index("      - name: Checkout trusted verifier from main")
+    checkout = text.index("      - name: Checkout trusted verifier at event-pinned default-branch SHA")
     download = text.index("      - name: Download evidence artifact from exact completed run")
     assert checkout < download
     assert "ref: ${{ github.sha }}" in text
