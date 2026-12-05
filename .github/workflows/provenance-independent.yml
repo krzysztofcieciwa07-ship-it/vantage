@@ -25,6 +25,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Require default-branch protection or ruleset
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_PROTECTED" = "true" || { echo "BLOCKED: default branch has no configured protection or ruleset"; exit 1; }
       - name: Ensure source run commit is in captured main history
         env:
           EXPECTED_SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}
