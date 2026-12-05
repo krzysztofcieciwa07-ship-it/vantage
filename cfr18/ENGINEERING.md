@@ -27,3 +27,7 @@ The CFR-18 Makefile contains commands that remove local lab state:
 
 Use only disposable lab data. Export and verify any evidence that must be retained before running these commands. Never run them against production services or a directory containing customer evidence. Generated CI artifacts are test evidence for the identified commit; they are not a substitute for an independently retained customer record.
 
+
+## Automated scoring boundary
+
+The CI scenario writes `bash_history.txt` and `self_report.json` as explicitly marked harness fixtures. They are not operator activity or an independent fault diagnosis. The automated score evaluates availability, task recovery, duplicate records, crash telemetry and the required observation window only. It can return `PASS` or `FAIL`, never `MERIT`; independent human investigation is `NOT_ASSESSED` until a separate authenticated reviewer-attestation mechanism exists.

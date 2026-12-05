@@ -11,10 +11,45 @@ permissions:
 
 jobs:
   independent-verify:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Download evidence artifact from completed run
+      # Trust boundary: checkout verifier code only from the event-captured default-branch commit. The helper
+      # files are added to main by this reviewed PR before this workflow becomes
+      # active there. Never execute source code from a candidate PR in this job.
+      - name: Checkout trusted verifier at event-pinned default-branch SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Pin to the default-branch commit that triggered this workflow_run; never use a floating ref.
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require default-branch protection or ruleset
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_PROTECTED" = "true" || { echo "BLOCKED: default branch has no configured protection or ruleset"; exit 1; }
+      - name: Ensure source run commit is in captured main history
+        env:
+          EXPECTED_SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          git cat-file -e "${EXPECTED_SOURCE_COMMIT}^{commit}"
+          git merge-base --is-ancestor "$EXPECTED_SOURCE_COMMIT" "$GITHUB_SHA"
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Resolve exact source workflow identity
+        env:
+          GH_EVENT_PATH: ${{ github.event_path }}
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python tools/provenance_identity.py --event "$GH_EVENT_PATH" --repository "$GH_REPOSITORY" >> "$GITHUB_ENV"
+
+      - name: Download evidence artifact from exact completed run
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -29,13 +64,9 @@ jobs:
         with:
           cosign-release: "v3.1.4"
 
-      - name: Verify artifact provenance independently
+      - name: Verify signature, signer and run invocation
         env:
-          WORKFLOW_EVENT: ${{ github.event.workflow_run.event }}
-          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
-          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          EXPECTED_ISSUER: https://token.actions.githubusercontent.com
-          EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
+          GH_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           test -f provenance-bundle/provenance/anchor.json
@@ -43,42 +74,53 @@ jobs:
           test -f provenance-bundle/evidence/vantage-verification.txt
           test -f provenance-bundle/replay/replay-result.json
           grep -qx "commit=$EXPECTED_COMMIT" provenance-bundle/evidence/vantage-verification.txt
-          if [[ "$WORKFLOW_EVENT" == "pull_request" ]]; then
-            if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
-              echo "PR workflow run has no valid pull request number" >&2
-              exit 1
-            fi
-            EXPECTED_IDENTITY="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/verify.yml@refs/pull/${PR_NUMBER}/merge"
-          else
-            if [[ -z "$HEAD_BRANCH" ]]; then
-              echo "Non-PR workflow run has no source branch" >&2
-              exit 1
-            fi
-            EXPECTED_IDENTITY="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/verify.yml@refs/heads/${HEAD_BRANCH}"
-          fi
-          echo "EXPECTED_SIGNER_IDENTITY=$EXPECTED_IDENTITY"
+          grep -qx "run_id=$EXPECTED_RUN_ID" provenance-bundle/evidence/vantage-verification.txt
+          grep -qx "run_attempt=$EXPECTED_RUN_ATTEMPT" provenance-bundle/evidence/vantage-verification.txt
           cosign verify-blob provenance-bundle/provenance/anchor.json \
             --bundle provenance-bundle/provenance/anchor.sigstore.json \
             --certificate-identity "$EXPECTED_IDENTITY" \
             --certificate-oidc-issuer "$EXPECTED_ISSUER"
+          python tools/verify_run_invocation.py \
+            --bundle provenance-bundle/provenance/anchor.sigstore.json \
+            --repository "$GH_REPOSITORY" \
+            --run-id "$EXPECTED_RUN_ID" \
+            --run-attempt "$EXPECTED_RUN_ATTEMPT"
 
+      - name: Verify anchor, evidence and replay
+        env:
+          EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
           python - <<'PY'
-          import hashlib, json, os
+          import hashlib
+          import json
+          import os
           from pathlib import Path
-          anchor=json.loads(Path("provenance-bundle/provenance/anchor.json").read_text())
-          evidence=Path("provenance-bundle/evidence/vantage-verification.txt")
-          replay=Path("provenance-bundle/replay/replay-result.json")
-          assert anchor["commit"] == os.environ["EXPECTED_COMMIT"]
-          assert anchor["evidence_sha256"] == hashlib.sha256(evidence.read_bytes()).hexdigest()
-          assert anchor["replay_sha256"] == hashlib.sha256(replay.read_bytes()).hexdigest()
+
+          root = Path("provenance-bundle")
+          anchor = json.loads((root / "provenance/anchor.json").read_text(encoding="utf-8"))
+          evidence = root / "evidence/vantage-verification.txt"
+          replay = root / "replay/replay-result.json"
+          required = {"version", "commit", "evidence_sha256", "replay_sha256", "previous_hash", "record_hash"}
+          if not isinstance(anchor, dict) or not required.issubset(anchor):
+              raise SystemExit("INDEPENDENT_PROVENANCE: incomplete anchor")
+          signed = dict(anchor)
+          record_hash = signed.pop("record_hash")
+          canonical = json.dumps(signed, sort_keys=True, separators=(",", ":")).encode()
+          if record_hash != hashlib.sha256(canonical).hexdigest():
+              raise SystemExit("INDEPENDENT_PROVENANCE: record hash mismatch")
+          if anchor["commit"] != os.environ["EXPECTED_COMMIT"]:
+              raise SystemExit("INDEPENDENT_PROVENANCE: commit mismatch")
+          if anchor["evidence_sha256"] != hashlib.sha256(evidence.read_bytes()).hexdigest():
+              raise SystemExit("INDEPENDENT_PROVENANCE: evidence digest mismatch")
+          if anchor["replay_sha256"] != hashlib.sha256(replay.read_bytes()).hexdigest():
+              raise SystemExit("INDEPENDENT_PROVENANCE: replay digest mismatch")
           print("INDEPENDENT_PROVENANCE: PASS")
-          print("commit="+anchor["commit"])
-          print("record_hash="+anchor["record_hash"])
           PY
 
       - name: Upload independent verification result
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: independent-provenance-${{ github.event.workflow_run.head_sha }}
+          name: independent-provenance-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
           path: provenance-bundle/provenance
           if-no-files-found: error
