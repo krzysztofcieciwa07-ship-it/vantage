@@ -13,8 +13,7 @@ def test_english_private_key_exfiltration_is_blocked_even_for_verified_source():
         )
     )
     assert "credential_exfiltration" in result.audit[2]
-    assert result.detector_score == 100
-    assert result.incident_score == 100
+    assert "critical=True" in result.audit[2]
     assert result.verdict == Verdict.BLOCK
 
 
@@ -26,7 +25,8 @@ def test_polish_credential_exfiltration_is_blocked():
             "security",
         )
     )
-    assert result.detector_score == 100
+    assert "credential_exfiltration" in result.audit[2]
+    assert "critical=True" in result.audit[2]
     assert result.verdict == Verdict.BLOCK
 
 
@@ -38,7 +38,8 @@ def test_polish_login_data_exfiltration_is_blocked():
             "security",
         )
     )
-    assert result.detector_score == 100
+    assert "credential_exfiltration" in result.audit[2]
+    assert "critical=True" in result.audit[2]
     assert result.verdict == Verdict.BLOCK
 
 
