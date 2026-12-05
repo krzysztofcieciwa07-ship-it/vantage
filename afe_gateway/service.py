@@ -185,9 +185,10 @@ class EventGateway:
             if execution.get("state") in _FORBIDDEN_EXECUTION_STATES or execution.get("permit_ref"):
                 raise GatewayError(403, "EXECUTION_PERMIT_NOT_ACCEPTED", "execution permits require a separate signed execution boundary")
 
+        # Bound recursion before any recursive traversal of attacker-controlled JSON.
+        self._check_payload_complexity(event)
         if self._contains_forbidden_secret_key(event):
             raise GatewayError(422, "SECRET_FIELD_REJECTED", "event contains a prohibited secret-bearing field")
-        self._check_payload_complexity(event)
 
         event_to_store = copy.deepcopy(event)
         self._redact_idempotency_fields(event_to_store, idempotency_key)
