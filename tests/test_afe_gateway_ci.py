@@ -139,13 +139,29 @@ def test_execution_permits_execution_events_and_secrets_are_rejected(runtime):
 def test_raw_idempotency_values_are_never_persisted(runtime):
     store, gateway = runtime
     raw = "sensitive-body-idempotency-key-0007"
-    result = gateway.ingest(TOKEN_A, _event(subject={"idempotency_key": raw, "task_id": str(uuid.uuid4())}), raw)
+    event = _event(
+        subject={"idempotency_key": raw, "task_id": str(uuid.uuid4())},
+        execution={"state": "NOT_AUTHORIZED", "idempotency_key": raw},
+    )
+    result = gateway.ingest(TOKEN_A, event, raw)
     persisted = json.loads(result.event.event_json)
     assert "idempotency_key" not in persisted["subject"]
+    assert "idempotency_key" not in persisted["execution"]
     assert raw not in result.event.event_json
     assert result.event.idempotency_key_sha256 == hashlib.sha256(raw.encode()).hexdigest()
     with sqlite3.connect(store.path) as conn:
         assert conn.execute("SELECT idempotency_key_sha256 FROM afe_events").fetchone()[0] == hashlib.sha256(raw.encode()).hexdigest()
+
+
+def test_raw_idempotency_key_in_free_text_is_rejected_before_persistence(runtime):
+    store, gateway = runtime
+    raw = "sensitive-free-text-idempotency-key-0008"
+    event = _event(payload={"note": f"request key was {raw}"})
+    with pytest.raises(GatewayError) as exc:
+        gateway.ingest(TOKEN_A, event, raw)
+    assert exc.value.code == "RAW_IDEMPOTENCY_KEY_IN_BODY"
+    with sqlite3.connect(store.path) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM afe_events").fetchone()[0] == 0
 
 
 def test_store_is_append_only_and_file_is_private(runtime):
