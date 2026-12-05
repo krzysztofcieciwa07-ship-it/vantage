@@ -1,4 +1,4 @@
-from ci.adaptive_window import required_window
+from ci.adaptive_window import observation_window_satisfied, required_window
 from ci.gen_incident import mutation
 from ci.evidence_vault import canon
 import json
@@ -15,3 +15,12 @@ def test_mutation_deterministic():
 def test_chain_canonicalization_is_stable():
     a={"b":2,"a":1}
     assert canon(a) == json.dumps(a,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
+
+def test_observation_window_requires_full_adaptive_threshold():
+    required = required_window(12345, 0)
+    assert required == 135
+    assert observation_window_satisfied(required, required)
+    assert not observation_window_satisfied(required - 1, required)
+    assert not observation_window_satisfied(120, required)
+    assert not observation_window_satisfied(True, required)
+    assert not observation_window_satisfied(required, 0)
