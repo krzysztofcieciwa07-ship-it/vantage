@@ -14,7 +14,8 @@ permissions:
   id-token: write
 
 jobs:
-  verify:
+  cfr18_forensic:
+    name: CFR-18 - recovery and forensic evidence
     runs-on: ubuntu-latest
     defaults:
       run:
