@@ -13,6 +13,13 @@ def read_jsonl(path: Path):
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
 
 
+def expected_job_ids(queue_depth: object) -> set[int]:
+    """Return the complete queue ID range recorded in the incident."""
+    if type(queue_depth) is not int or not 1 <= queue_depth <= 100:
+        raise ValueError("incident queue_depth must be an integer from 1 to 100")
+    return set(range(1, queue_depth + 1))
+
+
 def classify_automated_score(total: float) -> str:
     """Classify only the automated scenario; this function never awards MERIT."""
     if not isinstance(total, (int, float)) or isinstance(total, bool) or not 0 <= total <= 1:
@@ -45,11 +52,21 @@ def score():
     if not observation_window_satisfied(len(probes), required_window_s):
         raise SystemExit(f"SCORE BLOCKED: observation window incomplete ({len(probes)}/{required_window_s})")
 
+    try:
+        expected_ids = expected_job_ids(incident.get("mutation", {}).get("queue_depth"))
+    except (AttributeError, ValueError) as exc:
+        raise SystemExit(f"SCORE BLOCKED: {exc}") from exc
+
     availability = sum(probe.get("status") == "ok" for probe in probes) / len(probes)
     ids = [row.get("id") for row in processed]
+    if any(type(job_id) is not int for job_id in ids):
+        raise SystemExit("SCORE BLOCKED: processed job IDs must be integers")
     unique = set(ids)
+    if not unique.issubset(expected_ids):
+        raise SystemExit("SCORE BLOCKED: processed output contains unexpected job IDs")
     duplicates = max(0, len(ids) - len(unique))
-    recovered = len(unique & set(range(1, 9))) / 8
+    recovered_ids = unique & expected_ids
+    recovered = len(recovered_ids) / len(expected_ids)
     crashes = sum(event.get("event") == "crash" for event in events)
 
     # Objective harness metrics only; no human investigation or independent
@@ -57,7 +74,7 @@ def score():
     total = max(0.0, min(1.0,
         0.20 * availability
         + 0.25 * recovered
-        + 0.20 * (1 - min(duplicates / 8, 1))
+        + 0.20 * (1 - min(duplicates / len(expected_ids), 1))
         + 0.10 * (1 if crashes else 0)
     ))
     result = {
@@ -69,6 +86,8 @@ def score():
         "metrics": {
             "availability": round(availability, 4),
             "recovered_job_fraction": round(recovered, 4),
+            "recovered_jobs": len(recovered_ids),
+            "expected_jobs": len(expected_ids),
             "duplicate_records": duplicates,
             "crash_events": crashes,
             "probe_samples": len(probes),
