@@ -357,13 +357,47 @@
       "allOf": [
         {
           "if": {
-            "properties": {
-              "state": {
-                "const": "AUTHORIZED"
+            "anyOf": [
+              {
+                "properties": {
+                  "state": {
+                    "const": "AUTHORIZED"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              {
+                "properties": {
+                  "state": {
+                    "const": "CONSUMED"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              {
+                "properties": {
+                  "state": {
+                    "const": "EXPIRED"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              {
+                "properties": {
+                  "state": {
+                    "const": "REVOKED"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
               }
-            },
-            "required": [
-              "state"
             ]
           },
           "then": {
