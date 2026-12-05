@@ -28,6 +28,7 @@ def test_hybrid_fallback_requires_explicit_opt_in_and_is_labelled():
     assert not r.blocked
     assert r.model == "fallback:deterministic-test-model"
     assert r.text.startswith("SAFE_SYNTHESIS:")
+    assert any("fallback:deterministic-test-model" in item for item in r.audit)
 
 def test_hybrid_gate_blocks_before_any_provider():
     provider=HybridProvider(FailingProvider(),DeterministicProvider())
