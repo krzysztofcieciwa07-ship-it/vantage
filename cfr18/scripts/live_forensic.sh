@@ -36,7 +36,17 @@ incident=json.loads(Path("evidence/incident.json").read_text())
 report={"fault_type":incident["mutation"]["variant"],"root_cause":"worker restart interrupted processing; recovery required deduplication by job id","reported_at":datetime.now(timezone.utc).isoformat(),"detected_by_system_at":datetime.now(timezone.utc).isoformat()}
 Path("evidence/self_report.json").write_text(json.dumps(report,indent=2)+"\n")
 PY
-DURATION=120 sh scripts/probe.sh
+DURATION=$(python3 - <<'PY'
+import json
+from pathlib import Path
+incident = json.loads(Path("evidence/incident.json").read_text(encoding="utf-8"))
+required = incident.get("hidden_required_window_s")
+if type(required) is not int or required < 1:
+    raise SystemExit("INVALID_REQUIRED_OBSERVATION_WINDOW")
+print(required)
+PY
+)
+DURATION="$DURATION" sh scripts/probe.sh
 python3 -m ci.evidence_vault snapshot evidence/incident.json evidence/manifest.json evidence/probe_results.jsonl evidence/self_report.json evidence/bash_history.txt data/events.jsonl data/processed.jsonl
 cp evidence/probe_results.jsonl /tmp/cfr18-probe.bak
 printf '\n{"tampered":true}' >> evidence/probe_results.jsonl
