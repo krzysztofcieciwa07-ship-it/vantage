@@ -5,6 +5,7 @@ This component records events only. It never schedules agents or executes effect
 from __future__ import annotations
 
 from dataclasses import dataclass
+import copy
 import hashlib
 import hmac
 import re
@@ -188,15 +189,21 @@ class EventGateway:
             raise GatewayError(422, "SECRET_FIELD_REJECTED", "event contains a prohibited secret-bearing field")
         self._check_payload_complexity(event)
 
-        if "subject" in event and isinstance(event["subject"], dict):
-            claimed_key = event["subject"].get("idempotency_key")
-            if claimed_key is not None and not hmac.compare_digest(str(claimed_key), idempotency_key):
-                raise GatewayError(409, "IDEMPOTENCY_KEY_MISMATCH", "Idempotency-Key does not match event subject")
+        event_to_store = copy.deepcopy(event)
+        if "subject" in event_to_store and isinstance(event_to_store["subject"], dict):
+            claimed_key = event_to_store["subject"].get("idempotency_key")
+            if claimed_key is not None:
+                if not hmac.compare_digest(str(claimed_key), idempotency_key):
+                    raise GatewayError(409, "IDEMPOTENCY_KEY_MISMATCH", "Idempotency-Key does not match event subject")
+                # Preserve the binding check, but never persist the raw idempotency key.
+                event_to_store["subject"].pop("idempotency_key", None)
+                if not event_to_store["subject"]:
+                    event_to_store.pop("subject")
 
         try:
             stored, duplicate = self._store.append(
                 tenant_id=credential.tenant_id,
-                event=event,
+                event=event_to_store,
                 idempotency_key=idempotency_key,
             )
         except ValueError as exc:
