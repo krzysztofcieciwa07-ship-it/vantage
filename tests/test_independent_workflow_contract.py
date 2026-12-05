@@ -9,8 +9,9 @@ def test_independent_verifier_checks_out_protected_main_before_artifact_download
     checkout = text.index("      - name: Checkout trusted verifier from main")
     download = text.index("      - name: Download evidence artifact from exact completed run")
     assert checkout < download
-    assert "ref: main" in text
+    assert "ref: ${{ github.sha }}" in text
     assert "persist-credentials: false" in text
+    assert "ref: main" not in text
     assert "ref: ${{ github.event.workflow_run.head_sha }}" not in text
 
 
