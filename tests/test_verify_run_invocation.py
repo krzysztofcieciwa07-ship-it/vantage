@@ -123,7 +123,7 @@ def test_cli_accepts_exact_run_invocation(tmp_path):
 
 
 
-def test_verify_workflow_checks_real_run_invocation_after_cosign(tmp_path):
+def test_verify_workflow_checks_real_run_invocation_after_cosign():
     workflow_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "verify.yml"
     workflow = workflow_path.read_text(encoding="utf-8")
     signature_check = workflow.index("cosign verify-blob provenance/anchor.json")
