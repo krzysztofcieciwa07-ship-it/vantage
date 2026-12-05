@@ -12,7 +12,8 @@ permissions:
   id-token: write
 
 jobs:
-  verify:
+  vantage_verify:
+    name: Vantage Verify - tests and provenance
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: .:./cfr18
@@ -61,6 +62,7 @@ jobs:
             echo "commit=${EXPECTED_COMMIT}"
             echo "workflow=${GITHUB_WORKFLOW}"
             echo "run_id=${GITHUB_RUN_ID}"
+            echo "run_attempt=${GITHUB_RUN_ATTEMPT}"
             echo "python=$(python --version)"
             echo "pytest=$(python -m pytest --version)"
             echo "afe_vantage_sha256=$(sha256sum afe_vantage.py | cut -d' ' -f1)"
@@ -154,6 +156,11 @@ jobs:
             exit 1
           fi
           echo "SIGNATURE_MUTATION_GATE: PASS"
+
+      - name: Verify Sigstore run invocation
+        run: |
+          set -euo pipefail
+          python tools/verify_run_invocation.py --bundle provenance/anchor.sigstore.json --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
 
       - name: Upload verification evidence
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

@@ -2,6 +2,7 @@ name: CFR-18
 
 on:
   push:
+    branches: [main]
     paths:
       - 'cfr18/**'
       - '.github/workflows/cfr18.yml'
@@ -14,7 +15,8 @@ permissions:
   id-token: write
 
 jobs:
-  verify:
+  cfr18_forensic:
+    name: CFR-18 - recovery and forensic evidence
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -23,6 +25,17 @@ jobs:
     steps:
       - name: Checkout exact revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Assert exact source head SHA
+        shell: bash
+        env:
+          SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_HEAD_SHA"
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -80,10 +93,24 @@ jobs:
               Path("evidence/manifest.json"),
               Path("evidence/probe_results.jsonl"),
               Path("evidence/self_report.json"),
+              Path("evidence/bash_history.txt"),
               Path("evidence/score_result.json"),
               Path("data/events.jsonl"),
               Path("data/processed.jsonl"),
           ]
+          from ci.required_evidence import validate_required_evidence
+
+          required_evidence = json.loads(
+              Path("evidence/incident.json").read_text(encoding="utf-8")
+          ).get("required_evidence")
+          try:
+              validate_required_evidence(
+                  required_evidence,
+                  [str(path) for path in files],
+              )
+          except ValueError as exc:
+              raise SystemExit(str(exc)) from exc
+
           entries = []
           for p in files:
               if not p.exists():
@@ -99,8 +126,11 @@ jobs:
           anchor = {
               "schema": "CFR-18/external-evidence-anchor-v1",
               "repository": os.environ["GITHUB_REPOSITORY"],
-              "commit": os.environ["GITHUB_SHA"],
+              "commit": os.environ["SOURCE_HEAD_SHA"],
+              "base_sha": os.environ["BASE_SHA"],
+              "workflow_run_commit": os.environ["GITHUB_SHA"],
               "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
               "workflow": os.environ["GITHUB_WORKFLOW"],
               "ref": os.environ["GITHUB_REF"],
               "chain_root": chain_root,
@@ -124,7 +154,16 @@ jobs:
           EXPECTED_ISSUER: https://token.actions.githubusercontent.com
         run: |
           set -euo pipefail
-          cosign verify-blob provenance/anchor.json             --bundle provenance/anchor.sigstore.json             --certificate-identity "$EXPECTED_IDENTITY"             --certificate-oidc-issuer "$EXPECTED_ISSUER"
+          cosign verify-blob provenance/anchor.json \
+            --bundle provenance/anchor.sigstore.json \
+            --certificate-identity "$EXPECTED_IDENTITY" \
+            --certificate-oidc-issuer "$EXPECTED_ISSUER"
+
+          python ../tools/verify_run_invocation.py \
+            --bundle provenance/anchor.sigstore.json \
+            --repository "$GITHUB_REPOSITORY" \
+            --run-id "$GITHUB_RUN_ID" \
+            --run-attempt "$GITHUB_RUN_ATTEMPT"
 
           cp provenance/anchor.json /tmp/anchor-mutated.json
           printf '\n' >> /tmp/anchor-mutated.json
@@ -137,7 +176,7 @@ jobs:
       - name: Upload forensic evidence bundle
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: cfr18-forensic-${{ github.sha }}
+          name: cfr18-forensic-${{ github.event.pull_request.head.sha || github.sha }}
           if-no-files-found: error
           retention-days: 90
           include-hidden-files: true

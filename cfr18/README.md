@@ -15,3 +15,5 @@ The local vault is tamper-evident, not immutable. Final forensic verification re
 
 
 Forensic certification binds the signed anchor to the exact PR head SHA and base SHA.
+
+The CI scoring output is limited to `PASS` or `FAIL` for an automated scenario. Its shell-history and self-report files are explicitly marked as harness fixtures, not independent analyst evidence. Human investigation is not assessed; no `MERIT` result can be produced without a separate authenticated operator-review mechanism, which this lab does not implement.
