@@ -2,6 +2,11 @@
 
 The independent workflow consumes evidence from one completed GitHub Actions run. Its trust chain must bind the run to the source repository, workflow identity, commit, event type, pull-request identity, run ID and attempt.
 
+## Eligible source runs
+
+The independent verifier deliberately accepts only successful `push` or `workflow_dispatch` runs whose source branch is `main` and whose source repository is this repository. It skips all pull-request workflow runs. A PR can modify its own workflow file while preserving the workflow ID, name and path; therefore a signed artifact from a PR run is not sufficient proof that the reviewed default-branch workflow produced it.
+
+PR checks remain useful candidate validation, but independent provenance acceptance is performed only by a subsequent successful run from the default branch. The default branch must be protected by repository policy and reviewed before relying on this trust boundary; the current integration could not read the branch-protection settings.
 ## What the verifier binds
 
 The independent gate accepts evidence only when all of the following agree:
