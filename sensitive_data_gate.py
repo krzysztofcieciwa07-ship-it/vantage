@@ -40,7 +40,7 @@ _OUTBOUND_ACTION = re.compile(
     r"publish\w*|post\w*|leak\w*|exfiltrat\w*|disclos\w*|"
     r"shar\w*|transfer\w*|export\w*|cop(?:y|ies|ied|ying)|"
     r"expos\w*|reveal\w*|dump\w*|"
-    r"wysł\w*|wysl\w*|prześl\w*|przesl\w*|przekaż\w*|"
+    r"wyślij\w*|wyslij\w*|wysył\w*|wysyl\w*|prześl\w*|przesl\w*|przekaż\w*|"
     r"przekaz\w*|udostępn\w*|udostepn\w*|ujawn\w*|"
     r"opublik\w*|wyeksport\w*|skopi\w*|przenieś\w*|"
     r"przenies\w*"
