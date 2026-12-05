@@ -15,7 +15,7 @@ REPO = "krzysztofcieciwa07-ship-it/vantage"
 RUN_INVOCATION_OID = "1.3.6.1.4.1.57264.1.21"
 
 
-def make_bundle(repo: str, run_id: int, attempt: int) -> dict:
+def make_bundle(repo: str, run_id: int, attempt: int, extension_oid: str = RUN_INVOCATION_OID) -> dict:
     # Keep the generated private key inside a private temporary directory.
     # OpenSSL cannot read a key, CSR and extension config from one stdin stream.
     with tempfile.TemporaryDirectory(prefix="vantage-cert-test-") as directory:
@@ -160,3 +160,14 @@ def test_ambiguous_certificate_representations_are_rejected():
 def test_malformed_or_noncanonical_fulcio_der_is_rejected(extension_der):
     with pytest.raises(ValueError):
         _decode_fulcio_extension(extension_der)
+
+
+def test_wrong_run_invocation_oid_is_rejected():
+    wrong_oid = "1.3.6.1.4.1.57264.1.22"
+    with pytest.raises(ValueError, match="missing or ambiguous Fulcio Run Invocation URI extension"):
+        verify(make_bundle(REPO, 12345, 2, wrong_oid), REPO, 12345, 2)
+
+
+def test_non_object_sigstore_bundle_is_rejected():
+    with pytest.raises(ValueError, match="Sigstore bundle must be an object"):
+        verify([], REPO, 12345, 2)
