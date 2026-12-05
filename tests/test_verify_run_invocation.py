@@ -32,7 +32,7 @@ def make_bundle(repo: str, run_id: int, attempt: int, extension_oid: str = RUN_I
             "CN = Vantage run invocation test\n"
             "[v3_extensions]\n"
             f"subjectAltName = URI:https://github.com/{repo}/.github/workflows/verify.yml@refs/pull/1/merge\n"
-            f"{RUN_INVOCATION_OID} = ASN1:UTF8String:https://github.com/{repo}/actions/runs/{run_id}/attempts/{attempt}\n",
+            f"{extension_oid} = ASN1:UTF8String:https://github.com/{repo}/actions/runs/{run_id}/attempts/{attempt}\n",
             encoding="utf-8",
         )
         subprocess.run(
@@ -154,7 +154,7 @@ def test_ambiguous_certificate_representations_are_rejected():
         b"\x0c\x81\x01a",
         b"\x0c\x01ab",
         b"\x0c\x01\xff",
-        b"\x0c\x03a\\nb",
+        b"\x0c\x03a\nb",
     ],
 )
 def test_malformed_or_noncanonical_fulcio_der_is_rejected(extension_der):
