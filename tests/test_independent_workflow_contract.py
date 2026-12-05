@@ -57,3 +57,9 @@ def test_source_commit_must_be_in_captured_main_history():
     assert "fetch-depth: 0" in text
     assert 'git cat-file -e "${EXPECTED_SOURCE_COMMIT}^{commit}"' in text
     assert 'git merge-base --is-ancestor "$EXPECTED_SOURCE_COMMIT" "$GITHUB_SHA"' in text
+
+
+def test_independent_provenance_requires_default_branch_protection():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert 'test "$GITHUB_REF_PROTECTED" = "true"' in text
+    assert "BLOCKED: default branch has no configured protection or ruleset" in text
