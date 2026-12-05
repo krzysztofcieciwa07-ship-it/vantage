@@ -12,8 +12,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\Z")
-COMMIT_PATTERN = re.compile(r"[a-fA-F0-9]{40}\\Z")
+REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+COMMIT_PATTERN = re.compile(r"[a-fA-F0-9]{40}\Z")
 WORKFLOW_PATH = ".github/workflows/verify.yml"
 WORKFLOW_NAME = "Vantage Verify"
 WORKFLOW_ID = 362293558
