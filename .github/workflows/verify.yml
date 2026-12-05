@@ -12,7 +12,8 @@ permissions:
   id-token: write
 
 jobs:
-  verify:
+  vantage_verify:
+    name: Vantage Verify - tests and provenance
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: .:./cfr18
