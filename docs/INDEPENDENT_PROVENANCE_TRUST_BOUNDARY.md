@@ -10,6 +10,8 @@ PR checks remain useful candidate validation, but independent provenance accepta
 
 Before downloading evidence, the workflow confirms that the source run's commit exists in the full history of the event-captured default-branch checkout and is an ancestor of that captured SHA. This rejects a source run that is no longer part of the current default-branch history.
 
+The independent job also fails closed unless the runner reports `GITHUB_REF_PROTECTED=true`. GitHub defines this variable as true when branch protections or rulesets are configured for the triggering ref. This checks for the presence of a protection mechanism; it does not inspect whether the rules require independent reviews, passing checks, restricted updates or prevention of force-push. Those specific settings still require an administrator's review.
+
 ## What the verifier binds
 
 The independent gate accepts evidence only when all of the following agree:
