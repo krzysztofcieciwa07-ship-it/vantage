@@ -63,3 +63,17 @@ def test_independent_provenance_requires_default_branch_protection():
     text = WORKFLOW.read_text(encoding="utf-8")
     assert 'test "$GITHUB_REF_PROTECTED" = "true"' in text
     assert "BLOCKED: default branch has no configured protection or ruleset" in text
+
+
+def test_required_ci_job_names_are_unique_and_stable():
+    verify = (ROOT / ".github" / "workflows" / "verify.yml").read_text(encoding="utf-8")
+    cfr18 = (ROOT / ".github" / "workflows" / "cfr18.yml").read_text(encoding="utf-8")
+    assert "jobs:\\n  vantage_verify:\\n    name: Vantage Verify - tests and provenance" in verify
+    assert "jobs:\\n  cfr18_forensic:\\n    name: CFR-18 - recovery and forensic evidence" in cfr18
+    assert "name: Vantage Verify - tests and provenance" != "name: CFR-18 - recovery and forensic evidence"
+
+
+def test_cfr18_push_runs_only_on_main_and_pr_events_remain_enabled():
+    text = (ROOT / ".github" / "workflows" / "cfr18.yml").read_text(encoding="utf-8")
+    assert "push:\\n    branches: [main]\\n    paths:" in text
+    assert "pull_request:\\n    types: [opened, synchronize, reopened, ready_for_review]" in text
