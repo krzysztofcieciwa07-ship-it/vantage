@@ -87,6 +87,9 @@ class VantageGate:
                 continue
             if decoded and all(ch.isprintable() or ch.isspace() for ch in decoded):
                 candidates.append(decoded)
+                normalized_decoded = self._normalize_for_detection(decoded)
+                if normalized_decoded != decoded:
+                    candidates.append(normalized_decoded)
                 if "encoding" not in result.hits:
                     result.hits.append("encoding")
 
