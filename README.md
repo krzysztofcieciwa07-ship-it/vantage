@@ -2,14 +2,14 @@
 
 Vantage is a **prototype** for detecting risky instructions, routing a task through a deterministic decision gate, and optionally invoking an LLM provider only after the gate returns `ALLOW`. The repository also contains a small CFR-18 forensic exercise.
 
-This README describes the code present on the repository's `main` baseline. A workflow definition, local test, or deterministic simulation is not proof of production deployment or comprehensive security.
+This README describes the checked-in prototype and the evidence available for the current branch. A workflow definition, local test, or deterministic simulation is not proof of production deployment or comprehensive security.
 
 ## Repository contents
 
 | Path | Actual role |
 |---|---|
-| `afe_vantage.py` | Main AFE/Vantage prototype: text-pattern detection, Unicode normalization, one-layer Base64 inspection, deterministic synthetic stability score, incident score, source trust weights, and ALLOW/HUMAN_APPROVAL/BLOCK decision. |
-| `llm_runtime.py` | OpenAI-compatible HTTP provider, deterministic test provider, fallback wrapper, and LLM runtime behind the AFE decision. |
+| `afe_vantage.py` | Main AFE/Vantage prototype: text-pattern detection, Unicode normalization, one-layer Base64 inspection, deterministic synthetic stability score, incident score, caller-controlled source-label validation with a conservative equal-risk policy, and ALLOW/HUMAN_APPROVAL/BLOCK decision. |
+| `llm_runtime.py` | OpenAI-compatible HTTP provider with exact-host egress allowlisting, redirect blocking, deterministic test provider, opt-in labelled fallback, and LLM runtime behind the AFE decision. |
 | `hybrid_runtime.py` | Two-provider wrapper. It compares exact output strings and withholds a conflicting result for human review. |
 | `run_e2e.py`, `run_hybrid_e2e.py` | Deterministic end-to-end demonstrations using test providers. |
 | `tests/` | Unit and contract tests for the gate, LLM wrappers, adversarial inputs, and evidence verifier. |
@@ -22,10 +22,10 @@ This README describes the code present on the repository's `main` baseline. A wo
 
 - The `sandbox()` method in `afe_vantage.py` calculates a deterministic value from a SHA-256 digest. It does **not** execute code in an isolated sandbox or measure runtime stability.
 - The detector is a finite pattern/normalization heuristic. It is not a trained classifier, complete prompt-injection detector, or guarantee against novel/adversarial inputs.
-- Source trust weights and the in-memory block counter are prototype policy inputs, not a validated risk model or durable reputation system.
-- `LLMRuntime` uses an OpenAI-compatible HTTP API when configured. CI demonstrations use `DeterministicProvider`; these do not prove a live model call.
+- Accepted caller-supplied source labels currently share one conservative base risk; privileged claims and unknown labels are blocked. The in-memory block counter is not a validated reputation system.
+- `LLMRuntime` uses an OpenAI-compatible HTTP API when configured. Remote endpoints require HTTPS and an exact hostname allowlist; HTTP is limited to loopback. Redirects are not followed. CI demonstrations use `DeterministicProvider`; these do not prove a live model call.
 - `HybridLLMRuntime` tests exact text equality between provider outputs. Agreement does not establish factual correctness or independent verification.
-- The LLM fallback is disabled by default. Deterministic fallback requires explicit `VANTAGE_LLM_ALLOW_DETERMINISTIC_FALLBACK=true` opt-in, and fallback outputs are labelled `fallback:` so they cannot be mistaken for primary-provider output.
+- The fallback wrapper is disabled by default. Switching to a deterministic provider requires explicit `VANTAGE_LLM_ALLOW_DETERMINISTIC_FALLBACK=true` opt-in, and fallback outputs are labelled `fallback:`. A successful fallback is not evidence that the primary model was available.
 - CFR-18 is a separate exercise inside this repository. Its presence does not establish that the larger Vantage product or a hosted range is deployed securely.
 
 ## Decision contract
@@ -81,7 +81,7 @@ The OpenAI-compatible provider reads:
 - `VANTAGE_LLM_ALLOWED_HOSTS` (optional comma-separated exact HTTPS host allowlist; defaults to `api.openai.com`)
 - `VANTAGE_LLM_ALLOW_DETERMINISTIC_FALLBACK` (defaults to `false`; set to `true` only when deterministic fallback is explicitly acceptable)
 
-Remote LLM endpoints require HTTPS and an exact hostname allowlist entry. HTTP is accepted only for loopback addresses (`localhost`, `127.0.0.1`, `::1`) for local self-hosted providers. URL userinfo, query strings, fragments, unlisted hosts and remote nonstandard HTTPS ports are rejected. HTTP redirects are not followed, preventing bearer credentials from being forwarded to a redirect target.
+Remote LLM endpoints must use HTTPS and an exact allowlist entry. HTTP is accepted only for loopback addresses (`localhost`, `127.0.0.1`, `::1`) for local self-hosted providers. URL userinfo, query strings, fragments, unlisted hosts and remote nonstandard HTTPS ports are rejected. HTTP redirects are not followed, preventing bearer credentials from being forwarded to a redirect target.
 
 Never commit API keys. A deterministic provider is used by the checked-in E2E examples.
 
@@ -103,3 +103,10 @@ No LICENSE file is currently present. The repository is visible on GitHub, but v
 ## Repository governance
 
 Engineering rules and contribution steps are maintained in docs/ENGINEERING_STANDARD.md and CONTRIBUTING.md. Security reporting guidance is in SECURITY.md. Use .github/PULL_REQUEST_TEMPLATE.md for source-SHA-bound verification records. Dependabot checks Python and GitHub Actions dependencies.
+
+
+## Source Trust safety boundary
+
+Source labels supplied in a task are caller-controlled text; they are not authenticated provenance. The standalone prototype accepts only `user_upload`, `public_web`, and `anonymous_tool` as untrusted input classes, applies the same conservative base risk to them, and blocks unknown labels and privileged claims such as `verified_api` and `known_partner`. A privileged classification must not be enabled until a separate attestation component independently verifies the source identity and binds it to the task.
+
+An `ALLOW` verdict is policy eligibility only. The core `AFE.run()` pipeline does not execute side effects, shell commands, or arbitrary code. This remains a policy prototype, not an isolated execution sandbox or production authorization service.
