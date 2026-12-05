@@ -15,6 +15,7 @@ EXPECTED_CHECKS = {
     "Vantage Verify - tests and provenance",
     "CFR-18 - recovery and forensic evidence",
 }
+GITHUB_ACTIONS_INTEGRATION_ID = 15368
 REQUIRED_SIMPLE_RULES = {"deletion", "non_fast_forward"}
 
 
@@ -62,12 +63,17 @@ def validate_active_rules(rules: Any) -> None:
         checks = params.get("required_status_checks")
         if not isinstance(checks, list):
             continue
-        contexts = {
+        contexts_from_github_actions = {
             item.get("context")
             for item in checks
-            if isinstance(item, dict) and isinstance(item.get("context"), str)
+            if (
+                isinstance(item, dict)
+                and isinstance(item.get("context"), str)
+                and type(item.get("integration_id")) is int
+                and item.get("integration_id") == GITHUB_ACTIONS_INTEGRATION_ID
+            )
         }
-        if EXPECTED_CHECKS <= contexts:
+        if EXPECTED_CHECKS <= contexts_from_github_actions:
             status_policy_ok = True
             break
     if not status_policy_ok:
