@@ -223,3 +223,26 @@ def test_http_rejects_duplicate_json_keys_and_mutating_methods(tmp_path):
 def test_server_refuses_non_loopback_bind(runtime):
     with pytest.raises(ValueError, match="loopback"):
         build_server(runtime[1], host="0.0.0.0", port=0)
+
+
+def test_http_rejects_exponent_overflow_as_invalid_json(tmp_path):
+    gateway = EventGateway(SCHEMA, EventStore(tmp_path / "http-overflow.sqlite3"), _credentials())
+    server = build_server(gateway, host="127.0.0.1", port=0)
+    thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+    thread.start()
+    host, port = server.server_address
+    base = f"http://{host}:{port}"
+    try:
+        raw = b'{"value":1e999}'
+        request = urllib.request.Request(base + "/v1/events", data=raw, headers={
+            "Authorization": f"Bearer {TOKEN_A}", "Content-Type": "application/json",
+            "Idempotency-Key": "overflow-json-number-0001",
+        }, method="POST")
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(request, timeout=3)
+        assert exc.value.code == 400
+        assert json.loads(exc.value.read())["error"] == "INVALID_JSON"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=3)
