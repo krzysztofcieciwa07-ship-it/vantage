@@ -2,6 +2,19 @@
 
 The independent workflow consumes evidence from one completed GitHub Actions run. Its trust chain must bind the run to the source repository, workflow identity, commit, event type, pull-request identity, run ID and attempt.
 
+## What the verifier binds
+
+The independent gate accepts evidence only when all of the following agree:
+
+- the fixed Vantage Verify workflow ID, name and `.github/workflows/verify.yml` path;
+- the intended repository and a completed, successful source workflow run;
+- the exact source commit and one unambiguous same-repository PR targeting `main`, or a direct run on `main`;
+- the certificate identity, GitHub Actions OIDC issuer and Fulcio Run Invocation URI;
+- the run ID and attempt recorded in the source evidence and signed certificate;
+- the evidence, replay and canonical provenance-anchor hashes.
+
+The Fulcio Run Invocation URI is carried in X.509 extension `1.3.6.1.4.1.57264.1.21`. This parser reads it only after Cosign authenticates the same signed blob and bundle; it does not replace Cosign's signature, certificate-chain, issuer or transparency-log checks.
+
 ## Trusted code deployment
 
 The `workflow_run` event executes in the default-branch context and may have access to privileged repository tokens and secrets. It must never check out or execute helper code from the untrusted source PR's `head_sha`.
