@@ -61,14 +61,9 @@ def test_non_authorized_execution_cannot_carry_a_permit_reference():
         VALIDATOR.validate(event)
 
 
-def test_authorized_execution_requires_complete_bound_permit():
-    event = copy.deepcopy(FIXTURE)
-    event["execution"] = {"state": "AUTHORIZED"}
-    with pytest.raises(ValidationError):
-        VALIDATOR.validate(event)
-
-    event["execution"] = {
-        "state": "AUTHORIZED",
+def _bound_permit(state):
+    return {
+        "state": state,
         "permit_ref": "permit:123",
         "action": "EXECUTE_PAID_ORDER",
         "resource_ref": "checkout-order:123",
@@ -80,6 +75,22 @@ def test_authorized_execution_requires_complete_bound_permit():
         "expires_at": "2026-12-05T20:35:00Z",
         "idempotency_key": "idempotency-key-123456",
     }
+
+
+def test_authorized_execution_requires_complete_bound_permit():
+    event = copy.deepcopy(FIXTURE)
+    event["execution"] = {"state": "AUTHORIZED"}
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(event)
+
+    event["execution"] = _bound_permit("AUTHORIZED")
+    VALIDATOR.validate(event)
+
+
+@pytest.mark.parametrize("state", ["CONSUMED", "EXPIRED", "REVOKED"])
+def test_terminal_permit_states_retain_original_binding(state):
+    event = copy.deepcopy(FIXTURE)
+    event["execution"] = _bound_permit(state)
     VALIDATOR.validate(event)
 
 
