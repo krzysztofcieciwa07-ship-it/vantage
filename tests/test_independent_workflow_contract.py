@@ -4,7 +4,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "provenance-independent.yml"
 
 
-def test_independent_verifier_checks_out_protected_main_before_artifact_download():
+def test_independent_verifier_checks_out_event_pinned_default_branch_before_artifact_download():
     text = WORKFLOW.read_text(encoding="utf-8")
     checkout = text.index("      - name: Checkout trusted verifier at event-pinned default-branch SHA")
     download = text.index("      - name: Download evidence artifact from exact completed run")
@@ -50,3 +50,10 @@ def test_source_evidence_records_run_attempt_before_signing():
     run_attempt = text.index('echo "run_attempt=${GITHUB_RUN_ATTEMPT}"')
     anchor = text.index("python tools/provenance_anchor.py build")
     assert run_attempt < anchor
+
+
+def test_source_commit_must_be_in_captured_main_history():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "fetch-depth: 0" in text
+    assert 'git cat-file -e "${EXPECTED_SOURCE_COMMIT}^{commit}"' in text
+    assert 'git merge-base --is-ancestor "$EXPECTED_SOURCE_COMMIT" "$GITHUB_SHA"' in text
