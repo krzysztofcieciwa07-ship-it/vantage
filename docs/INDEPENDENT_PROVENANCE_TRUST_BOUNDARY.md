@@ -6,7 +6,7 @@ The independent workflow consumes evidence from one completed GitHub Actions run
 
 The `workflow_run` event executes in the default-branch context and may have access to privileged repository tokens and secrets. It must never check out or execute helper code from the untrusted source PR's `head_sha`.
 
-The independent workflow checks out verifier code from protected `main`. This PR adds the helper modules and the workflow change together. While the PR remains open, the existing workflow on `main` continues to run; after the reviewed change is merged, both the workflow and verifier helpers are present on `main`. The new workflow is therefore activated only with its trusted implementation available in the default branch.
+The independent workflow checks out verifier code at `${{ github.sha }}`, the exact default-branch commit captured when the `workflow_run` job starts. It must not use a floating `main` ref or the source PR's `head_sha`. This pins the helper code to the trusted default-branch revision for that workflow execution and avoids a ref-movement race. This PR adds the helper modules and the workflow change together. While the PR remains open, the existing workflow on `main` continues to run; after the reviewed change is merged, both the workflow and verifier helpers are present on `main`.
 
 Verifier helpers validate untrusted workflow-event fields and the downloaded Sigstore bundle. They do not execute files from the evidence artifact. Cosign must verify the signature and certificate chain before the Run Invocation URI helper processes the authenticated bundle.
 
