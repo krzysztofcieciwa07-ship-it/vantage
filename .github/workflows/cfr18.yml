@@ -2,6 +2,7 @@ name: CFR-18
 
 on:
   push:
+    branches: [main]
     paths:
       - 'cfr18/**'
       - '.github/workflows/cfr18.yml'
