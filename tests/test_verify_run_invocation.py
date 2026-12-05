@@ -12,20 +12,31 @@ REPO = "krzysztofcieciwa07-ship-it/vantage"
 
 def make_bundle(repo: str, run_id: int, attempt: int) -> dict:
     key = subprocess.run(
-        ["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-noout"],
+        [
+            "openssl", "genpkey", "-algorithm", "EC",
+            "-pkeyopt", "ec_paramgen_curve:prime256v1",
+        ],
         check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5,
+    ).stdout
+    csr = subprocess.run(
+        [
+            "openssl", "req", "-new", "-key", "/dev/stdin", "-outform", "DER",
+            "-subj", "/CN=test",
+        ],
+        input=key, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        check=True, timeout=5,
     ).stdout
     cert = subprocess.run(
         [
-            "openssl", "req", "-new", "-x509", "-key", "/dev/stdin",
-            "-outform", "DER", "-days", "1", "-subj", "/CN=test",
-            "-addext",
-            f"subjectAltName=URI:https://github.com/{repo}/.github/workflows/verify.yml@refs/pull/1/merge",
-            "-addext",
-            f"1.3.6.1.4.1.57264.1.21=URI:https://github.com/{repo}/actions/runs/{run_id}/attempts/{attempt}",
+            "openssl", "x509", "-req", "-in", "/dev/stdin",
+            "-signkey", "/dev/stdin", "-outform", "DER", "-days", "1",
+            "-extfile", "/dev/stdin",
         ],
-        input=key, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        check=True, timeout=10,
+        input=csr + b"\nsubjectAltName=URI:https://github.com/" + repo.encode() +
+        b"/.github/workflows/verify.yml@refs/pull/1/merge\n1.3.6.1.4.1.57264.1.21=URI:https://github.com/" +
+        repo.encode() + b"/actions/runs/" + str(run_id).encode() + b"/attempts/" +
+        str(attempt).encode() + b"\n",
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=5,
     ).stdout
     return {
         "verificationMaterial": {
