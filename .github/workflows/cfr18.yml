@@ -93,10 +93,24 @@ jobs:
               Path("evidence/manifest.json"),
               Path("evidence/probe_results.jsonl"),
               Path("evidence/self_report.json"),
+              Path("evidence/bash_history.txt"),
               Path("evidence/score_result.json"),
               Path("data/events.jsonl"),
               Path("data/processed.jsonl"),
           ]
+          required_evidence = json.loads(
+              Path("evidence/incident.json").read_text(encoding="utf-8")
+          ).get("required_evidence")
+          if not isinstance(required_evidence, list) or not all(
+              isinstance(name, str) and name and Path(name).name == name
+              for name in required_evidence
+          ):
+              raise SystemExit("INVALID_REQUIRED_EVIDENCE_MANIFEST")
+          required_paths = {Path("evidence") / name for name in required_evidence}
+          missing_required = sorted(str(path) for path in required_paths - set(files))
+          if missing_required:
+              raise SystemExit("REQUIRED_EVIDENCE_NOT_ANCHORED:" + ",".join(missing_required))
+
           entries = []
           for p in files:
               if not p.exists():
