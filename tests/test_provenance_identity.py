@@ -28,7 +28,7 @@ def valid_pr_event():
             "pull_requests": [{
                 "number": 44,
                 "head": {"sha": sha, "repo": {"full_name": REPO}},
-                "base": {"repo": {"full_name": REPO}},
+                "base": {"ref": "main", "repo": {"full_name": REPO}},
             }],
         },
     }
@@ -57,6 +57,7 @@ def test_exact_pr_identity_contains_merge_ref_commit_run_and_attempt():
     lambda e: e["workflow_run"]["pull_requests"][0]["head"].update(sha="b" * 40),
     lambda e: e["workflow_run"]["pull_requests"][0]["head"].update(repo={"full_name": "attacker/fork"}),
     lambda e: e["workflow_run"]["pull_requests"][0]["base"].update(repo={"full_name": "attacker/fork"}),
+    lambda e: e["workflow_run"]["pull_requests"][0]["base"].update(ref="release"),
 ])
 def test_untrusted_or_ambiguous_workflow_events_fail_closed(mutate):
     event = valid_pr_event()
