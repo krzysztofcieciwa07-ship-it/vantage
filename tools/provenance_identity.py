@@ -1,8 +1,8 @@
 """Resolve exact GitHub Actions signer identity from a workflow_run event.
 
 This module is intentionally fail-closed. It accepts only completed successful
-runs from the expected repository and workflow, with an unambiguous PR merge
-ref or a direct run on the protected main branch.
+runs from the expected repository and workflow that execute directly on the
+repository's main branch. Pull-request runs are not independently eligible.
 """
 from __future__ import annotations
 
