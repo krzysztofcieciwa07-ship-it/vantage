@@ -61,6 +61,7 @@ jobs:
             echo "commit=${EXPECTED_COMMIT}"
             echo "workflow=${GITHUB_WORKFLOW}"
             echo "run_id=${GITHUB_RUN_ID}"
+            echo "run_attempt=${GITHUB_RUN_ATTEMPT}"
             echo "python=$(python --version)"
             echo "pytest=$(python -m pytest --version)"
             echo "afe_vantage_sha256=$(sha256sum afe_vantage.py | cut -d' ' -f1)"
