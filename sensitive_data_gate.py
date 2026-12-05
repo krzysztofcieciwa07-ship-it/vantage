@@ -3,7 +3,8 @@
 This is a conservative lexical gate, not a complete DLP or semantic classifier.
 A task that combines an outbound-transfer action with a credential/secret term
 is treated as critical risk. False positives are preferred to silently allowing
-a possible credential disclosure. The caller must normalize Unicode first.
+a possible credential disclosure. The caller should normalize Unicode; the
+Vantage detector also checks its normalized view, including decoded Base64 text.
 """
 from __future__ import annotations
 
