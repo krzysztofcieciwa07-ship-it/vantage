@@ -4,16 +4,16 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "provenance-independent.yml"
 
 
-def test_independent_verifier_checks_out_trusted_main_before_artifact_download():
+def test_independent_verifier_checks_out_exact_source_sha_before_artifact_download():
     text = WORKFLOW.read_text(encoding="utf-8")
-    checkout = text.index("      - name: Checkout trusted verifier from main")
+    checkout = text.index("      - name: Checkout exact tested source revision")
     download = text.index("      - name: Download evidence artifact from exact completed run")
     assert checkout < download
-    assert "ref: main" in text
+    assert "ref: ${{ github.event.workflow_run.head_sha }}" in text
     assert "persist-credentials: false" in text
 
 
-def test_independent_verifier_uses_event_identity_helper_before_download():
+def test_independent_verifier_resolves_event_identity_before_download():
     text = WORKFLOW.read_text(encoding="utf-8")
     resolve = text.index("python tools/provenance_identity.py")
     download = text.index("      - name: Download evidence artifact from exact completed run")
