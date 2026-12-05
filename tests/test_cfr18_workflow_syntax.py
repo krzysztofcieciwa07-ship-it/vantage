@@ -30,3 +30,10 @@ def test_cfr18_anchor_binds_exact_run_attempt_and_certificate_invocation():
     assert signature_check < invocation_check < mutation_check
     assert '--run-id "$GITHUB_RUN_ID"' in workflow
     assert '--run-attempt "$GITHUB_RUN_ATTEMPT"' in workflow
+
+def test_cfr18_anchor_explicitly_binds_all_required_evidence_files():
+    workflow = Path(".github/workflows/cfr18.yml").read_text(encoding="utf-8")
+    assert 'Path("evidence/bash_history.txt")' in workflow
+    assert '.get("required_evidence")' in workflow
+    assert "REQUIRED_EVIDENCE_NOT_ANCHORED" in workflow
+    assert "INVALID_REQUIRED_EVIDENCE_MANIFEST" in workflow
