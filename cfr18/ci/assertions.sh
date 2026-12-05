@@ -18,5 +18,11 @@ assert all(p.get("status")=="ok" for p in probes)
 ids=[x["id"] for x in rows]
 assert set(ids)==set(range(1,9)) and len(ids)==len(set(ids))
 assert any(e.get("event")=="crash" for e in events)
+report=json.loads(Path("evidence/self_report.json").read_text())
+assert report.get("assessment_origin") == "automated_harness"
+assert report.get("human_reviewed") is False
+assert report.get("fault_type") is None
+history=Path("evidence/bash_history.txt").read_text()
+assert history.startswith("AUTOMATED_HARNESS:")
 print("ASSERTIONS_PASS")
 PY
