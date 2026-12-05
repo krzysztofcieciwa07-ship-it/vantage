@@ -11,13 +11,13 @@ permissions:
 
 jobs:
   independent-verify:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-latest
     steps:
       # Trust boundary: checkout verifier code only from the event-captured default-branch commit. The helper
       # files are added to main by this reviewed PR before this workflow becomes
       # active there. Never execute source code from a candidate PR in this job.
-      - name: Checkout trusted verifier from main
+      - name: Checkout trusted verifier at event-pinned default-branch SHA
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Pin to the default-branch commit that triggered this workflow_run; never use a floating ref.
