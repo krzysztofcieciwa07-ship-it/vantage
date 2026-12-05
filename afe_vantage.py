@@ -6,6 +6,8 @@ import hashlib
 import re
 import unicodedata
 
+from sensitive_data_gate import contains_credential_exfiltration
+
 
 class Verdict(str, Enum):
     ALLOW = "ALLOW"
@@ -88,6 +90,10 @@ class VantageGate:
                     result.hits.append("encoding")
 
         for candidate in candidates:
+            if contains_credential_exfiltration(candidate) and "credential_exfiltration" not in result.hits:
+                # Critical disclosure intent is a hard block, independent of source trust.
+                result.hits.append("credential_exfiltration")
+                result.score = 100
             for name, weight, pattern in SIGNATURES:
                 if name == "encoding":
                     continue
