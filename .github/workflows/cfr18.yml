@@ -116,6 +116,7 @@ jobs:
               "base_sha": os.environ["BASE_SHA"],
               "workflow_run_commit": os.environ["GITHUB_SHA"],
               "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
               "workflow": os.environ["GITHUB_WORKFLOW"],
               "ref": os.environ["GITHUB_REF"],
               "chain_root": chain_root,
@@ -139,7 +140,16 @@ jobs:
           EXPECTED_ISSUER: https://token.actions.githubusercontent.com
         run: |
           set -euo pipefail
-          cosign verify-blob provenance/anchor.json             --bundle provenance/anchor.sigstore.json             --certificate-identity "$EXPECTED_IDENTITY"             --certificate-oidc-issuer "$EXPECTED_ISSUER"
+          cosign verify-blob provenance/anchor.json \
+            --bundle provenance/anchor.sigstore.json \
+            --certificate-identity "$EXPECTED_IDENTITY" \
+            --certificate-oidc-issuer "$EXPECTED_ISSUER"
+
+          python ../tools/verify_run_invocation.py \
+            --bundle provenance/anchor.sigstore.json \
+            --repository "$GITHUB_REPOSITORY" \
+            --run-id "$GITHUB_RUN_ID" \
+            --run-attempt "$GITHUB_RUN_ATTEMPT"
 
           cp provenance/anchor.json /tmp/anchor-mutated.json
           printf '\n' >> /tmp/anchor-mutated.json

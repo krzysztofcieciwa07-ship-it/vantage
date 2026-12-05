@@ -18,3 +18,15 @@ def test_cfr18_anchor_separates_source_base_and_workflow_event_shas():
     assert '"commit": os.environ["SOURCE_HEAD_SHA"]' in workflow
     assert '"base_sha": os.environ["BASE_SHA"]' in workflow
     assert '"workflow_run_commit": os.environ["GITHUB_SHA"]' in workflow
+
+
+
+def test_cfr18_anchor_binds_exact_run_attempt_and_certificate_invocation():
+    workflow = Path(".github/workflows/cfr18.yml").read_text(encoding="utf-8")
+    assert '"run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"])' in workflow
+    signature_check = workflow.index("cosign verify-blob provenance/anchor.json")
+    invocation_check = workflow.index("python ../tools/verify_run_invocation.py")
+    mutation_check = workflow.index("cp provenance/anchor.json /tmp/anchor-mutated.json")
+    assert signature_check < invocation_check < mutation_check
+    assert '--run-id "$GITHUB_RUN_ID"' in workflow
+    assert '--run-attempt "$GITHUB_RUN_ATTEMPT"' in workflow
