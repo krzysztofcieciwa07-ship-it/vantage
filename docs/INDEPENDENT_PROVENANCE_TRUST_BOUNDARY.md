@@ -21,7 +21,15 @@ The independent gate accepts evidence only when all of the following agree:
 - the exact source commit from a direct `push` or `workflow_dispatch` run on `main`;
 - the certificate identity, GitHub Actions OIDC issuer and Fulcio Run Invocation URI;
 - the run ID and attempt recorded in the source evidence and signed certificate;
-- the evidence, replay and canonical provenance-anchor hashes.
+- the evidence, replay and canonical provenance-anchor hashes;
+- both required CI contexts are pinned to the GitHub Actions integration ID
+  (15368), not accepted by context name alone.
+
+The active-rules API does not expose all ruleset bypass-actor details to a
+read-only verifier. The workflow therefore does not claim that bypass actors
+have been independently inspected; an administrator must review that setting
+and the effective protection configuration. The CODEOWNERS file must also
+identify an independent reviewer/team rather than only the PR author.
 
 The Fulcio Run Invocation URI is carried in X.509 extension `1.3.6.1.4.1.57264.1.21`. This parser reads it only after Cosign authenticates the same signed blob and bundle; it does not replace Cosign's signature, certificate-chain, issuer or transparency-log checks.
 
