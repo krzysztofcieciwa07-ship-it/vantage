@@ -14,7 +14,7 @@ _CREDENTIAL = re.compile(
     r"\b(?:"
     r"api[\s_-]?keys?|"
     r"private[\s_-]?keys?|"
-    r"secret(?:s)?|"
+    r"(?:(?:client|shared|signing|application|oauth|consumer)[\\s_-]?)secrets?|"
     r"credentials?|"
     r"passwords?|"
     r"passcodes?|"
