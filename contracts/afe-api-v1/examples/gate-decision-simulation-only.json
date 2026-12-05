@@ -1,0 +1,47 @@
+{
+  "schema_version": "afe.event.v1",
+  "event_id": "4e8ce4a7-e12e-455e-bfad-6bb9866b4d60",
+  "event_type": "decision.issued",
+  "occurred_at": "2026-12-05T20:30:00Z",
+  "producer": {
+    "system": "Vantage",
+    "component": "VantageGate",
+    "version": "prototype-main",
+    "source_commit": "991445100a3ddfae85bef0d0f9f7680373658d5f"
+  },
+  "tenant_id": "0ca5eaf2-e1dd-4f4a-9ad9-487a9fd3a1c8",
+  "request_id": "4e8ce4a7-e12e-455e-bfad-6bb9866b4d61",
+  "trace_id": "4e8ce4a7e12e455ebfad6bb9866b4d60",
+  "actor": {
+    "actor_type": "service",
+    "actor_ref": "vantage-adapter:test-fixture"
+  },
+  "subject": {
+    "task_id": "4e8ce4a7-e12e-455e-bfad-6bb9866b4d62",
+    "task_digest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "source_id": "user_upload"
+  },
+  "decision": {
+    "gate": "vantage-prototype-policy",
+    "outcome": "HUMAN_APPROVAL",
+    "risk_score": 48,
+    "reason_codes": [
+      "SIMULATION_FIXTURE",
+      "POLICY_REVIEW_REQUIRED"
+    ]
+  },
+  "verification": {
+    "status": "NOT_ASSESSED",
+    "verifier": "none"
+  },
+  "sandbox": {
+    "assertion": "SIMULATION_ONLY"
+  },
+  "execution": {
+    "state": "NOT_AUTHORIZED"
+  },
+  "payload": {
+    "fixture": true,
+    "note": "Non-production example. No permit exists; no side effect is authorized."
+  }
+}
