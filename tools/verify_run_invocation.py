@@ -152,6 +152,8 @@ def _extract_run_invocation_uri(certificate_der: bytes) -> str:
 
 
 def verify(bundle: dict[str, Any], repository: str, run_id: int, run_attempt: int) -> None:
+    if not isinstance(bundle, dict):
+        raise ValueError("Sigstore bundle must be an object")
     if not isinstance(repository, str) or not REPO_RE.fullmatch(repository):
         raise ValueError("invalid repository")
     if type(run_id) is not int or run_id < 1:
