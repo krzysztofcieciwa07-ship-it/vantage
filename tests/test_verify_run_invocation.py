@@ -148,13 +148,13 @@ def test_ambiguous_certificate_representations_are_rejected():
     [
         b"",
         b"garbage",
-        b"\\x13\\x01x",
-        b"\\x0c\\x03ab",
-        b"\\x0c\\x80abc",
-        b"\\x0c\\x81\\x01a",
-        b"\\x0c\\x01ab",
-        b"\\x0c\\x01\\xff",
-        b"\\x0c\\x03a\\nb",
+        b"\x13\x01x",
+        b"\x0c\x03ab",
+        b"\x0c\x80abc",
+        b"\x0c\x81\x01a",
+        b"\x0c\x01ab",
+        b"\x0c\x01\xff",
+        b"\x0c\x03a\\nb",
     ],
 )
 def test_malformed_or_noncanonical_fulcio_der_is_rejected(extension_der):
