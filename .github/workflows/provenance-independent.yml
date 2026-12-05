@@ -14,13 +14,13 @@ jobs:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      # Trust boundary: checkout the exact tested source revision. The independent
-      # verifier helpers are committed in this same reviewed change and validated
-      # against untrusted event/artifact values. Never execute artifact code.
-      - name: Checkout exact tested source revision
+      # Trust boundary: checkout verifier code only from the protected default branch. The helper
+      # files are added to main by this reviewed PR before this workflow becomes
+      # active there. Never execute source code from a candidate PR in this job.
+      - name: Checkout trusted verifier from main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: main
           fetch-depth: 1
           persist-credentials: false
 
