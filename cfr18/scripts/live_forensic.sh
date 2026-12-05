@@ -33,10 +33,10 @@ done
 # Wait for the configured fault to occur; do not infer a crash from a fixed sleep.
 CRASH_WAIT=$(( (CRASH_AFTER_MS + 999) / 1000 + 10 ))
 for i in $(seq 1 "$CRASH_WAIT"); do
-  if grep -q '"event":"crash"' data/events.jsonl; then break; fi
+  if grep -q '"event": "crash"' data/events.jsonl; then break; fi
   sleep 1
 done
-grep -q '"event":"crash"' data/events.jsonl
+grep -q '"event": "crash"' data/events.jsonl
 docker compose stop worker >/dev/null 2>&1 || true
 
 # Recovery uses the generated delay and idempotent restart against the full queue.

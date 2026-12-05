@@ -53,7 +53,7 @@ def test_live_forensic_runner_uses_incident_runtime_parameters():
     assert "export FAULT_VARIANT CRASH_AFTER_MS QUEUE_DEPTH" in script
     assert 'seq 1 "$QUEUE_DEPTH"' in script
     assert "CRASH_AFTER_MS + 999" in script
-    assert 'grep -q \'"event":"crash"\'' in script
+    assert 'grep -q \'"event": "crash"\'' in script
 
 
 def test_chain_canonicalization_is_stable():
