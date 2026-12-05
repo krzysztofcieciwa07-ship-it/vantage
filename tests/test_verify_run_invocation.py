@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.verify_run_invocation import verify
+from tools.verify_run_invocation import _decode_fulcio_extension, verify
 
 REPO = "krzysztofcieciwa07-ship-it/vantage"
 RUN_INVOCATION_OID = "1.3.6.1.4.1.57264.1.21"
@@ -132,3 +132,31 @@ def test_verify_workflow_checks_real_run_invocation_after_cosign():
     assert signature_check < invocation_check < evidence_upload
     assert '--run-id "$GITHUB_RUN_ID"' in workflow
     assert '--run-attempt "$GITHUB_RUN_ATTEMPT"' in workflow
+
+    
+def test_ambiguous_certificate_representations_are_rejected():
+    bundle = make_bundle(REPO, 12345, 2)
+    bundle["verificationMaterial"]["x509CertificateChain"] = {
+        "certificates": [{"rawBytes": base64.b64encode(b"different").decode("ascii")}]
+    }
+    with pytest.raises(ValueError, match="ambiguous or unsupported certificate material"):
+        verify(bundle, REPO, 12345, 2)
+
+
+@pytest.mark.parametrize(
+    "extension_der",
+    [
+        b"",
+        b"garbage",
+        b"\\x13\\x01x",
+        b"\\x0c\\x03ab",
+        b"\\x0c\\x80abc",
+        b"\\x0c\\x81\\x01a",
+        b"\\x0c\\x01ab",
+        b"\\x0c\\x01\\xff",
+        b"\\x0c\\x03a\\nb",
+    ],
+)
+def test_malformed_or_noncanonical_fulcio_der_is_rejected(extension_der):
+    with pytest.raises(ValueError):
+        _decode_fulcio_extension(extension_der)
