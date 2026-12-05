@@ -12,8 +12,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\Z")
-POSITIVE_INT_RE = re.compile(r"[1-9][0-9]*\\Z")
+REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+POSITIVE_INT_RE = re.compile(r"[1-9][0-9]*\Z")
 RUN_URI_PREFIX = "https://github.com/"
 
 
