@@ -136,15 +136,27 @@ class DeterministicProvider:
         return f"SAFE_SYNTHESIS: {user}", "deterministic-test-model"
 
 class HybridProvider:
-    """Primary provider + independent fallback. CI uses deterministic fallback."""
-    def __init__(self, primary: LLMProvider, fallback: LLMProvider):
-        self.primary, self.fallback = primary, fallback
+    """Fail closed by default; deterministic fallback is explicitly opt-in."""
+
+    def __init__(
+        self,
+        primary: LLMProvider,
+        fallback: LLMProvider | None = None,
+        *,
+        allow_fallback: bool = False,
+    ):
+        self.primary = primary
+        self.fallback = fallback
+        self.allow_fallback = allow_fallback
+
     def generate(self, system: str, user: str) -> tuple[str, str]:
         try:
-            text, model = self.primary.generate(system, user)
-            return text, model
+            return self.primary.generate(system, user)
         except Exception:
-            return self.fallback.generate(system, user)
+            if not self.allow_fallback or self.fallback is None:
+                raise
+            text, model = self.fallback.generate(system, user)
+            return text, f"fallback:{model}"
 
 class LLMRuntime:
     def __init__(self, gate: AFE, provider: LLMProvider):
@@ -177,6 +189,16 @@ class FailingProvider:
         raise RuntimeError("simulated primary provider failure")
 
 def provider_from_env():
-    primary=OpenAICompatibleProvider(os.getenv("LLM_BASE_URL","https://api.openai.com/v1"),os.getenv("LLM_API_KEY",""),os.getenv("LLM_MODEL","gpt-5"))
-    fallback=DeterministicProvider()
-    return HybridProvider(primary,fallback)
+    primary = OpenAICompatibleProvider(
+        os.getenv("LLM_BASE_URL", "https://api.openai.com/v1"),
+        os.getenv("LLM_API_KEY", ""),
+        os.getenv("LLM_MODEL", "gpt-5"),
+    )
+    allow_fallback = (
+        os.getenv("VANTAGE_LLM_ALLOW_DETERMINISTIC_FALLBACK", "false")
+        .strip()
+        .lower()
+        == "true"
+    )
+    fallback = DeterministicProvider() if allow_fallback else None
+    return HybridProvider(primary, fallback, allow_fallback=allow_fallback)
