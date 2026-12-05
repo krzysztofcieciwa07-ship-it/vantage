@@ -85,7 +85,7 @@ def main() -> None:
         payload = json.loads(raw.decode("utf-8"))
         validate_active_rules(payload)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
-        parser.exit(1, f"BLOCKED: {exc}\\n")
+        parser.exit(1, f"BLOCKED: {exc}\n")
     print("ACTIVE_MAIN_RULES: PASS")
 
 
