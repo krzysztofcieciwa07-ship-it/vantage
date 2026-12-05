@@ -2,45 +2,58 @@ from __future__ import annotations
 
 import base64
 import subprocess
+import tempfile
+from pathlib import Path
 
 import pytest
 
 from tools.verify_run_invocation import verify
 
 REPO = "krzysztofcieciwa07-ship-it/vantage"
+RUN_INVOCATION_OID = "1.3.6.1.4.1.57264.1.21"
 
 
 def make_bundle(repo: str, run_id: int, attempt: int) -> dict:
-    key = subprocess.run(
-        [
-            "openssl", "genpkey", "-algorithm", "EC",
-            "-pkeyopt", "ec_paramgen_curve:prime256v1",
-        ],
-        check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5,
-    ).stdout
-    csr = subprocess.run(
-        [
-            "openssl", "req", "-new", "-key", "/dev/stdin", "-outform", "DER",
-            "-subj", "/CN=test",
-        ],
-        input=key, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        check=True, timeout=5,
-    ).stdout
-    cert = subprocess.run(
-        [
-            "openssl", "x509", "-req", "-in", "/dev/stdin",
-            "-signkey", "/dev/stdin", "-outform", "DER", "-days", "1",
-            "-extfile", "/dev/stdin",
-        ],
-        input=csr + b"\nsubjectAltName=URI:https://github.com/" + repo.encode() +
-        b"/.github/workflows/verify.yml@refs/pull/1/merge\n1.3.6.1.4.1.57264.1.21=URI:https://github.com/" +
-        repo.encode() + b"/actions/runs/" + str(run_id).encode() + b"/attempts/" +
-        str(attempt).encode() + b"\n",
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=5,
-    ).stdout
+    # Keep the generated private key inside a private temporary directory.
+    # OpenSSL cannot read a key, CSR and extension config from one stdin stream.
+    with tempfile.TemporaryDirectory(prefix="vantage-cert-test-") as directory:
+        temp_dir = Path(directory)
+        config_path = temp_dir / "openssl.cnf"
+        key_path = temp_dir / "test-key.pem"
+        cert_path = temp_dir / "test-cert.der"
+        config_path.write_text(
+            "[req]\n"
+            "prompt = no\n"
+            "distinguished_name = distinguished_name\n"
+            "x509_extensions = v3_extensions\n"
+            "[distinguished_name]\n"
+            "CN = Vantage run invocation test\n"
+            "[v3_extensions]\n"
+            f"subjectAltName = URI:https://github.com/{repo}/.github/workflows/verify.yml@refs/pull/1/merge\n"
+            f"{RUN_INVOCATION_OID} = ASN1:UTF8String:https://github.com/{repo}/actions/runs/{run_id}/attempts/{attempt}\n",
+            encoding="utf-8",
+        )
+        subprocess.run(
+            [
+                "openssl", "req", "-x509", "-newkey", "ec",
+                "-pkeyopt", "ec_paramgen_curve:prime256v1",
+                "-nodes",
+                "-keyout", str(key_path),
+                "-out", str(cert_path),
+                "-outform", "DER",
+                "-days", "1",
+                "-config", str(config_path),
+            ],
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=10,
+        )
+        cert_der = cert_path.read_bytes()
+
     return {
         "verificationMaterial": {
-            "certificate": {"rawBytes": base64.b64encode(cert).decode("ascii")}
+            "certificate": {"rawBytes": base64.b64encode(cert_der).decode("ascii")}
         }
     }
 
@@ -70,3 +83,14 @@ def test_missing_certificate_is_rejected():
 def test_missing_rawbytes_is_rejected():
     with pytest.raises(ValueError):
         verify({"verificationMaterial": {"certificate": {}}}, REPO, 12345, 2)
+
+
+@pytest.mark.parametrize("raw_bytes", ["not-base64", ""])
+def test_malformed_rawbytes_is_rejected(raw_bytes):
+    with pytest.raises(ValueError):
+        verify(
+            {"verificationMaterial": {"certificate": {"rawBytes": raw_bytes}}},
+            REPO,
+            12345,
+            2,
+        )
