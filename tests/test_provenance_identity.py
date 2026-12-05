@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import copy
 import pytest
 
 from tools.provenance_identity import resolve
