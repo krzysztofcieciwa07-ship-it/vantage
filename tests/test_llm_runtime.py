@@ -83,3 +83,37 @@ def test_wildcard_allowlist_is_rejected(monkeypatch):
     monkeypatch.setenv("VANTAGE_LLM_ALLOWED_HOSTS", "*.example.test")
     with pytest.raises(RuntimeError, match="invalid exact hostname"):
         validate_llm_base_url("https://llm.example.test/v1")
+
+def test_hybrid_provider_fails_closed_by_default():
+    from llm_runtime import FailingProvider, HybridProvider
+    provider = HybridProvider(FailingProvider(), DeterministicProvider())
+    with pytest.raises(RuntimeError, match="simulated primary provider failure"):
+        provider.generate("system", "user")
+
+
+def test_hybrid_provider_uses_fallback_only_when_explicitly_enabled():
+    from llm_runtime import FailingProvider, HybridProvider
+    provider = HybridProvider(
+        FailingProvider(), DeterministicProvider(), allow_fallback=True
+    )
+    text, model = provider.generate("system", "user")
+    assert text == "SAFE_SYNTHESIS: user"
+    assert model == "fallback:deterministic-test-model"
+
+
+def test_provider_from_env_disables_deterministic_fallback_by_default(monkeypatch):
+    from llm_runtime import provider_from_env
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.openai.com/v1")
+    monkeypatch.delenv("VANTAGE_LLM_ALLOW_DETERMINISTIC_FALLBACK", raising=False)
+    provider = provider_from_env()
+    assert provider.allow_fallback is False
+    assert provider.fallback is None
+
+
+def test_provider_from_env_requires_explicit_fallback_opt_in(monkeypatch):
+    from llm_runtime import DeterministicProvider, provider_from_env
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.openai.com/v1")
+    monkeypatch.setenv("VANTAGE_LLM_ALLOW_DETERMINISTIC_FALLBACK", "true")
+    provider = provider_from_env()
+    assert provider.allow_fallback is True
+    assert isinstance(provider.fallback, DeterministicProvider)
