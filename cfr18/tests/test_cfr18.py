@@ -3,6 +3,7 @@ from ci.gen_incident import mutation
 from ci.evidence_vault import canon
 from ci.runtime_parameters import resolve_runtime_parameters
 from ci.score import classify_automated_score, expected_job_ids
+from ci.required_evidence import validate_required_evidence
 import json
 from pathlib import Path
 import pytest
@@ -81,3 +82,41 @@ def test_automated_score_rejects_invalid_values():
     for value in (-0.1, 1.1, True, "0.9"):
         with pytest.raises(ValueError):
             classify_automated_score(value)
+
+
+
+CANONICAL_REQUIRED_EVIDENCE = [
+    "incident.json",
+    "manifest.json",
+    "probe_results.jsonl",
+    "self_report.json",
+    "bash_history.txt",
+]
+
+
+def test_required_evidence_manifest_requires_canonical_nonempty_set():
+    anchored = [f"evidence/{name}" for name in CANONICAL_REQUIRED_EVIDENCE]
+    assert set(validate_required_evidence(CANONICAL_REQUIRED_EVIDENCE, anchored)) == set(anchored)
+
+
+def test_required_evidence_manifest_rejects_empty_partial_duplicate_and_unsafe_names():
+    invalid_manifests = [
+        [],
+        ["incident.json"],
+        CANONICAL_REQUIRED_EVIDENCE + ["incident.json"],
+        ["../anchor.json"],
+        ["nested/manifest.json"],
+        ["nested\\\\manifest.json"],
+    ]
+    for manifest in invalid_manifests:
+        with pytest.raises(ValueError, match="INVALID_REQUIRED_EVIDENCE_MANIFEST"):
+            validate_required_evidence(
+                manifest,
+                [f"evidence/{name}" for name in CANONICAL_REQUIRED_EVIDENCE],
+            )
+
+
+def test_required_evidence_manifest_rejects_unanchored_canonical_file():
+    anchored = [f"evidence/{name}" for name in CANONICAL_REQUIRED_EVIDENCE[:-1]]
+    with pytest.raises(ValueError, match="REQUIRED_EVIDENCE_NOT_ANCHORED"):
+        validate_required_evidence(CANONICAL_REQUIRED_EVIDENCE, anchored)
