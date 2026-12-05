@@ -1,6 +1,7 @@
 from ci.adaptive_window import observation_window_satisfied, required_window
 from ci.gen_incident import mutation
 from ci.evidence_vault import canon
+from ci.score import classify_automated_score
 import json
 
 def test_window_deterministic_and_adaptive():
@@ -24,3 +25,16 @@ def test_observation_window_requires_full_adaptive_threshold():
     assert not observation_window_satisfied(120, required)
     assert not observation_window_satisfied(True, required)
     assert not observation_window_satisfied(required, 0)
+
+
+def test_automated_scenario_never_awards_independent_merit():
+    assert classify_automated_score(0.99) == "PASS"
+    assert classify_automated_score(0.60) == "PASS"
+    assert classify_automated_score(0.59) == "FAIL"
+
+
+def test_automated_score_rejects_invalid_values():
+    import pytest
+    for value in (-0.1, 1.1, True, "0.9"):
+        with pytest.raises(ValueError):
+            classify_automated_score(value)
