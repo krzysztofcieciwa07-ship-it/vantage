@@ -7,10 +7,14 @@ for f in evidence/incident.json evidence/manifest.json evidence/probe_results.js
 python3 - <<'PY'
 import json
 from pathlib import Path
+from ci.adaptive_window import observation_window_satisfied
 probes=[json.loads(x) for x in Path("evidence/probe_results.jsonl").read_text().splitlines() if x.strip()]
 rows=[json.loads(x) for x in Path("data/processed.jsonl").read_text().splitlines() if x.strip()]
 events=[json.loads(x) for x in Path("data/events.jsonl").read_text().splitlines() if x.strip()]
-assert len(probes)>=100 and all(p.get("status")=="ok" for p in probes)
+incident=json.loads(Path("evidence/incident.json").read_text())
+required_window=incident.get("hidden_required_window_s")
+assert observation_window_satisfied(len(probes), required_window), "observation window incomplete"
+assert all(p.get("status")=="ok" for p in probes)
 ids=[x["id"] for x in rows]
 assert set(ids)==set(range(1,9)) and len(ids)==len(set(ids))
 assert any(e.get("event")=="crash" for e in events)
