@@ -6,7 +6,7 @@ if [ -z "$USER_SEED" ]; then USER_SEED=12345; fi
 export USER_SEED
 rm -rf data/* evidence/*.json evidence/*.jsonl evidence/.chain.jsonl evidence/bash_history.txt
 mkdir -p data evidence
-printf '%s\n' "docker compose up -d --build" "curl http://localhost:8098/health" "docker compose logs worker" "grep processing data/events.jsonl" "docker compose stop worker" "docker compose up -d worker" "probe health" "git diff" > evidence/bash_history.txt
+printf '%s\n' "AUTOMATED_HARNESS: scripted scenario; no independent operator shell history captured" > evidence/bash_history.txt
 python3 -m ci.evidence_vault session-start
 python3 -m ci.gen_incident --seed "$USER_SEED" >/tmp/cfr18-incident.json
 python3 -m ci.evidence_vault append system_detected --data '{"source":"live_forensic_harness"}'
@@ -30,11 +30,16 @@ assert any(e.get("event")=="crash" for e in events)
 PY
 python3 - <<'PY'
 import json
-from datetime import datetime,timezone
+from datetime import datetime, timezone
 from pathlib import Path
-incident=json.loads(Path("evidence/incident.json").read_text())
-report={"fault_type":incident["mutation"]["variant"],"root_cause":"worker restart interrupted processing; recovery required deduplication by job id","reported_at":datetime.now(timezone.utc).isoformat(),"detected_by_system_at":datetime.now(timezone.utc).isoformat()}
-Path("evidence/self_report.json").write_text(json.dumps(report,indent=2)+"\n")
+report = {
+    "assessment_origin": "automated_harness",
+    "human_reviewed": False,
+    "fault_type": None,
+    "root_cause": "not assessed by an independent operator",
+    "reported_at": datetime.now(timezone.utc).isoformat(),
+}
+Path("evidence/self_report.json").write_text(json.dumps(report, indent=2) + "\n")
 PY
 DURATION=$(python3 - <<'PY'
 import json
