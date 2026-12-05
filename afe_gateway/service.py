@@ -190,15 +190,15 @@ class EventGateway:
         self._check_payload_complexity(event)
 
         event_to_store = copy.deepcopy(event)
-        if "subject" in event_to_store and isinstance(event_to_store["subject"], dict):
-            claimed_key = event_to_store["subject"].get("idempotency_key")
-            if claimed_key is not None:
-                if not hmac.compare_digest(str(claimed_key), idempotency_key):
-                    raise GatewayError(409, "IDEMPOTENCY_KEY_MISMATCH", "Idempotency-Key does not match event subject")
-                # Preserve the binding check, but never persist the raw idempotency key.
-                event_to_store["subject"].pop("idempotency_key", None)
-                if not event_to_store["subject"]:
-                    event_to_store.pop("subject")
+        self._redact_idempotency_fields(event_to_store, idempotency_key)
+        if isinstance(event_to_store.get("subject"), dict) and not event_to_store["subject"]:
+            event_to_store.pop("subject")
+        if self._contains_string_value(event_to_store, idempotency_key):
+            raise GatewayError(
+                422,
+                "RAW_IDEMPOTENCY_KEY_IN_BODY",
+                "raw Idempotency-Key must not appear in event data",
+            )
 
         try:
             stored, duplicate = self._store.append(
@@ -221,6 +221,41 @@ class EventGateway:
 
     def health_check(self) -> bool:
         return self._store.health_check()
+
+    @staticmethod
+    def _redact_idempotency_fields(value: Any, expected_key: str) -> None:
+        """Remove matching idempotency-key fields at every nesting level before persistence."""
+        if isinstance(value, dict):
+            for key in list(value):
+                normalized = re.sub(r"[^a-z0-9]", "", str(key).casefold())
+                if normalized == "idempotencykey":
+                    claimed = value[key]
+                    if not isinstance(claimed, str) or not hmac.compare_digest(claimed, expected_key):
+                        raise GatewayError(
+                            409,
+                            "IDEMPOTENCY_KEY_MISMATCH",
+                            "body Idempotency-Key does not match the request header",
+                        )
+                    del value[key]
+                else:
+                    EventGateway._redact_idempotency_fields(value[key], expected_key)
+        elif isinstance(value, list):
+            for item in value:
+                EventGateway._redact_idempotency_fields(item, expected_key)
+
+    @staticmethod
+    def _contains_string_value(value: Any, needle: str) -> bool:
+        """Detect any remaining occurrence of the raw request key before persistence."""
+        if isinstance(value, str):
+            return needle in value
+        if isinstance(value, dict):
+            return any(
+                needle in str(key) or EventGateway._contains_string_value(child, needle)
+                for key, child in value.items()
+            )
+        if isinstance(value, list):
+            return any(EventGateway._contains_string_value(item, needle) for item in value)
+        return False
 
     @staticmethod
     def _contains_forbidden_secret_key(value: Any) -> bool:
