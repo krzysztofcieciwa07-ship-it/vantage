@@ -79,8 +79,11 @@ def resolve(event: Any, repository: str) -> dict[str, str]:
         base = pr.get("base")
         if not isinstance(head, dict) or head.get("sha") != sha:
             raise ValueError("pull request source commit mismatch")
-        if not isinstance(base, dict) or base.get("repo", {}).get("full_name") != repository:
+        base_repository = base.get("repo") if isinstance(base, dict) else None
+        if not isinstance(base_repository, dict) or base_repository.get("full_name") != repository:
             raise ValueError("pull request base repository mismatch")
+        if base.get("ref") != "main":
+            raise ValueError("pull requests must target the protected main branch")
         if not isinstance(head.get("repo"), dict) or head["repo"].get("full_name") != repository:
             raise ValueError("fork pull request sources are not eligible")
         expected_ref = f"refs/pull/{pr['number']}/merge"
