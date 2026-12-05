@@ -22,6 +22,14 @@ def test_independent_verifier_resolves_event_identity_before_download():
     assert resolve < download
 
 
+def test_independent_verifier_checks_effective_active_rules_before_artifact_download():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    active_rules = text.index("python tools/verify_active_rules.py")
+    download = text.index("      - name: Download evidence artifact from exact completed run")
+    assert "/rules/branches/main" in text
+    assert active_rules < download
+
+
 def test_independent_verifier_checks_run_attempt_and_certificate_invocation():
     text = WORKFLOW.read_text(encoding="utf-8")
     assert 'grep -qx "run_attempt=$EXPECTED_RUN_ATTEMPT"' in text
