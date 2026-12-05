@@ -117,3 +117,15 @@ def test_provider_from_env_requires_explicit_fallback_opt_in(monkeypatch):
     provider = provider_from_env()
     assert provider.allow_fallback is True
     assert isinstance(provider.fallback, DeterministicProvider)
+
+
+
+def test_hybrid_provider_keeps_primary_result_when_available():
+    from llm_runtime import FailingProvider, HybridProvider
+
+    class Primary:
+        def generate(self, system, user):
+            return "primary-output", "primary-model"
+
+    provider = HybridProvider(Primary(), FailingProvider(), allow_fallback=True)
+    assert provider.generate("system", "user") == ("primary-output", "primary-model")
