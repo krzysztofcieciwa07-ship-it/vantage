@@ -8,6 +8,8 @@ The independent verifier deliberately accepts only successful `push` or `workflo
 
 PR checks remain useful candidate validation, but independent provenance acceptance is performed only by a subsequent successful run from the default branch. The default branch must be protected by repository policy and reviewed before relying on this trust boundary; the current integration could not read the branch-protection settings.
 
+Before downloading evidence, the workflow confirms that the source run's commit exists in the full history of the event-captured default-branch checkout and is an ancestor of that captured SHA. This rejects a source run that is no longer part of the current default-branch history.
+
 ## What the verifier binds
 
 The independent gate accepts evidence only when all of the following agree:
