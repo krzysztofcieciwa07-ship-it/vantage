@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
 import logging
+import math
 import os
 from pathlib import Path
 import re
@@ -32,6 +33,13 @@ def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _reject_nonfinite(value: str) -> None:
     raise ValueError("non-finite JSON number is not permitted")
+
+
+def _parse_finite_float(value: str) -> float:
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError("non-finite JSON number is not permitted")
+    return parsed
 
 
 class AFERequestHandler(BaseHTTPRequestHandler):
@@ -112,6 +120,7 @@ class AFERequestHandler(BaseHTTPRequestHandler):
                     text,
                     object_pairs_hook=_reject_duplicate_keys,
                     parse_constant=_reject_nonfinite,
+                    parse_float=_parse_finite_float,
                 )
             except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
                 raise GatewayError(400, "INVALID_JSON", "request body is not valid UTF-8 JSON") from exc
