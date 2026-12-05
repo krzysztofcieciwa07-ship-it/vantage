@@ -164,6 +164,19 @@ def test_raw_idempotency_key_in_free_text_is_rejected_before_persistence(runtime
         assert conn.execute("SELECT COUNT(*) FROM afe_events").fetchone()[0] == 0
 
 
+def test_deep_json_is_rejected_before_recursive_secret_scan(runtime):
+    _store, gateway = runtime
+    nested = {}
+    cursor = nested
+    for _ in range(20):
+        cursor["layer"] = {}
+        cursor = cursor["layer"]
+    event = _event(payload=nested)
+    with pytest.raises(GatewayError) as exc:
+        gateway.ingest(TOKEN_A, event, "deep-json-idempotency-key-001")
+    assert exc.value.code == "EVENT_TOO_DEEP"
+
+
 def test_store_is_append_only_and_file_is_private(runtime):
     store, gateway = runtime
     gateway.ingest(TOKEN_A, _event(), "idempotency-key-0008")
