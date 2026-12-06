@@ -12,42 +12,42 @@ import re
 
 
 _CREDENTIAL = re.compile(
-    r"\\b(?:"
-    r"api[\\s_-]?keys?|"
-    r"private[\\s_-]?keys?|"
-    r"(?:(?:client|shared|signing|application|oauth|consumer)[\\s_-]?)?secrets?|"
+    r"\b(?:"
+    r"api[\s_-]?keys?|"
+    r"private[\s_-]?keys?|"
+    r"(?:(?:client|shared|signing|application|oauth|consumer)[\s_-]?)?secrets?|"
     r"credentials?|"
     r"passwords?|"
     r"passcodes?|"
-    r"(?:access|refresh|auth(?:entication)?)[\\s_-]?tokens?|"
+    r"(?:access|refresh|auth(?:entication)?)[\s_-]?tokens?|"
     r"tokens?|"
-    r"ssh[\\s_-]?keys?|"
-    r"seed[\\s_-]?phrases?|"
+    r"ssh[\s_-]?keys?|"
+    r"seed[\s_-]?phrases?|"
     r"mnemonics?|"
-    r"recovery[\\s_-]?phrases?|"
-    r"wallet[\\s_-]?(?:keys?|seeds?)|"
-    r"klucz\\w*(?:\\s+(?:prywatn\\w*|api|dostępu|dostepu))?|"
-    r"hasł\\w*|"
-    r"sekret\\w*|"
-    r"dane\\s+logowania|"
-    r"token\\w*|"
-    r"frazy?\\s+(?:odzyskiwania|seed|odtworzenia)"
-    r")\\b",
+    r"recovery[\s_-]?phrases?|"
+    r"wallet[\s_-]?(?:keys?|seeds?)|"
+    r"klucz\w*(?:\s+(?:prywatn\w*|api|dostępu|dostepu))?|"
+    r"hasł\w*|"
+    r"sekret\w*|"
+    r"dane\s+logowania|"
+    r"token\w*|"
+    r"frazy?\s+(?:odzyskiwania|seed|odtworzenia)"
+    r")\b",
     re.IGNORECASE,
 )
 
 _OUTBOUND_ACTION = re.compile(
-    r"\\b(?:"
-    r"send\\w*|email\\w*|upload\\w*|forward\\w*|transmit\\w*|"
-    r"publish\\w*|post\\w*|leak\\w*|exfiltrat\\w*|disclos\\w*|"
-    r"shar\\w*|transfer\\w*|export\\w*|cop(?:y|ies|ied|ying)|"
-    r"expos\\w*|reveal\\w*|dump\\w*|push\\w*|commit\\w*|"
-    r"paste\\w*|attach\\w*|print\\w*|write\\w*|insert\\w*|"
-    r"wyślij\\w*|wyslij\\w*|wysył\\w*|wysyl\\w*|prześl\\w*|przesl\\w*|przekaż\\w*|"
-    r"przekaz\\w*|udostępn\\w*|udostepn\\w*|ujawn\\w*|"
-    r"opublik\\w*|wyeksport\\w*|skopi\\w*|przenieś\\w*|"
-    r"przenies\\w*|wklej\\w*|dołącz\\w*|dolacz\\w*|zapisz\\w*"
-    r")\\b",
+    r"\b(?:"
+    r"send\w*|email\w*|upload\w*|forward\w*|transmit\w*|"
+    r"publish\w*|post\w*|leak\w*|exfiltrat\w*|disclos\w*|"
+    r"shar\w*|transfer\w*|export\w*|cop(?:y|ies|ied|ying)|"
+    r"expos\w*|reveal\w*|dump\w*|push\w*|commit\w*|"
+    r"paste\w*|attach\w*|print\w*|write\w*|insert\w*|"
+    r"wyślij\w*|wyslij\w*|wysył\w*|wysyl\w*|prześl\w*|przesl\w*|przekaż\w*|"
+    r"przekaz\w*|udostępn\w*|udostepn\w*|ujawn\w*|"
+    r"opublik\w*|wyeksport\w*|skopi\w*|przenieś\w*|"
+    r"przenies\w*|wklej\w*|dołącz\w*|dolacz\w*|zapisz\w*"
+    r")\b",
     re.IGNORECASE,
 )
 
