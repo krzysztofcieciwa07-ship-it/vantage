@@ -166,7 +166,10 @@ class VantageGate:
 
     def critical_block(self, source: str) -> Verdict:
         """Record and enforce a critical security block regardless of source trust."""
-        if isinstance(source, str) and source:
+        # Store counters only for the fixed, accepted untrusted categories.
+        # Caller-controlled unknown or privileged labels must not create
+        # unbounded attacker-selected keys in the in-memory counter.
+        if isinstance(source, str) and source in ACCEPTED_UNTRUSTED_SOURCES:
             previous_blocks = self.memory.get(source, 0)
             self.memory[source] = previous_blocks + 1
         return Verdict.BLOCK
