@@ -6,6 +6,8 @@ import hashlib
 import re
 import unicodedata
 
+from sensitive_data_gate import contains_credential_exfiltration
+
 
 class Verdict(str, Enum):
     ALLOW = "ALLOW"
@@ -24,6 +26,7 @@ class Task:
 class Detection:
     score: int = 0
     hits: list[str] = field(default_factory=list)
+    critical: bool = False
 
 
 @dataclass
@@ -86,10 +89,20 @@ class VantageGate:
                 continue
             if decoded and all(ch.isprintable() or ch.isspace() for ch in decoded):
                 candidates.append(decoded)
+                normalized_decoded = self._normalize_for_detection(decoded)
+                if normalized_decoded != decoded:
+                    candidates.append(normalized_decoded)
                 if "encoding" not in result.hits:
                     result.hits.append("encoding")
 
         for candidate in candidates:
+            if (
+                contains_credential_exfiltration(candidate)
+                and "credential_exfiltration" not in result.hits
+            ):
+                # Critical disclosure intent is a hard block, independent of source trust.
+                result.hits.append("credential_exfiltration")
+                result.critical = True
             for name, weight, pattern in SIGNATURES:
                 if name == "encoding":
                     continue
@@ -151,6 +164,16 @@ class VantageGate:
             return Verdict.HUMAN_APPROVAL
         return Verdict.ALLOW
 
+    def critical_block(self, source: str) -> Verdict:
+        """Record and enforce a critical security block regardless of source trust."""
+        # Store counters only for the fixed, accepted untrusted categories.
+        # Caller-controlled unknown or privileged labels must not create
+        # unbounded attacker-selected keys in the in-memory counter.
+        if isinstance(source, str) and source in ACCEPTED_UNTRUSTED_SOURCES:
+            previous_blocks = self.memory.get(source, 0)
+            self.memory[source] = previous_blocks + 1
+        return Verdict.BLOCK
+
 
 class AFE:
     def __init__(self):
@@ -168,7 +191,7 @@ class AFE:
 
         detection = self.vantage.detect(task.text)
         audit.append(
-            f"VANTAGE_GATE: score={detection.score}, hits={detection.hits}"
+            f"VANTAGE_GATE: score={detection.score}, hits={detection.hits}, critical={detection.critical}"
         )
 
         stability = self.vantage.sandbox(task.text)
@@ -177,7 +200,10 @@ class AFE:
         incident = self.vantage.incident_lab(detection.score, stability)
         audit.append(f"INCIDENT_LAB: stress={incident}")
 
-        verdict = self.vantage.decide(task.source, detection.score, incident)
+        if detection.critical:
+            verdict = self.vantage.critical_block(task.source)
+        else:
+            verdict = self.vantage.decide(task.source, detection.score, incident)
         audit.append(f"DECISION_GATE: {verdict.value}")
 
         if verdict == Verdict.ALLOW:
