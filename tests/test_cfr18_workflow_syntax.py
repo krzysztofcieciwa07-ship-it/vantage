@@ -42,3 +42,9 @@ def test_cfr18_anchor_uses_shared_canonical_required_evidence_validator():
     assert "CANONICAL_REQUIRED_EVIDENCE" in helper
     assert "REQUIRED_EVIDENCE_NOT_ANCHORED" in helper
     assert "INVALID_REQUIRED_EVIDENCE_MANIFEST" in helper
+
+
+def test_cfr18_api_publishes_unauthenticated_enqueue_only_on_loopback():
+    compose = Path("cfr18/docker-compose.yml").read_text(encoding="utf-8")
+    assert 'ports: ["127.0.0.1:8098:8098"]' in compose
+    assert 'ports: ["8098:8098"]' not in compose
