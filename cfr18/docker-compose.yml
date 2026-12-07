@@ -3,7 +3,7 @@ services:
     build: ./services/api
     environment: [QUEUE_FILE=/data/queue.jsonl,EVENTS_FILE=/data/events.jsonl]
     volumes: ["./data:/data"]
-    ports: ["8098:8098"]
+    ports: ["127.0.0.1:8098:8098"]
   worker:
     build: ./services/worker
     environment:
