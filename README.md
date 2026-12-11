@@ -99,3 +99,26 @@ No LICENSE file is currently present. The repository is visible on GitHub, but v
 ## Repository governance
 
 Engineering rules and contribution steps are maintained in docs/ENGINEERING_STANDARD.md and CONTRIBUTING.md. Security reporting guidance is in SECURITY.md. Use .github/PULL_REQUEST_TEMPLATE.md for source-SHA-bound verification records. Dependabot checks Python and GitHub Actions dependencies.
+
+
+## Authenticated decision API — Draft v0.1
+
+The optional `api.py` service exposes a read-only evaluation endpoint for a trusted local/service caller:
+
+- `GET /health` — liveness only.
+- `GET /readyz` — requires a valid SHA-256 digest for the API bearer token and a 40-character runtime source commit.
+- `POST /v1/evaluate` — evaluates a bounded text task and returns `ALLOW`, `HUMAN_APPROVAL`, or `BLOCK`.
+
+This endpoint does **not** execute tasks, invoke tools, call an LLM, access the network on behalf of the task, or authorize an external effect. Every response includes `effect_authorization: NONE`. The current API assigns `anonymous_tool` to all input because callers must not choose a more trusted source class themselves. It also returns only the input SHA-256, never the source text.
+
+Run locally on loopback only:
+
+```bash
+export VANTAGE_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+export VANTAGE_API_TOKEN_SHA256="$(printf '%s' "$VANTAGE_API_TOKEN" | sha256sum | cut -d' ' -f1)"
+export VANTAGE_RUNTIME_COMMIT="$(git rev-parse HEAD)"
+python -m pip install -r requirements-dev.txt
+uvicorn api:app --host 127.0.0.1 --port 8081
+```
+
+The API is a draft integration boundary, not a production deployment. It has no persistent audit store, no OLA adapter, no tenant identity mapping, no signed source-provenance assertion and no TLS termination. Any remote use must be private-network-only behind a separately reviewed TLS/mTLS ingress. OLA must still apply its own authenticated Human Gate and execution controls; a Vantage `ALLOW` is never an execution authorization.
