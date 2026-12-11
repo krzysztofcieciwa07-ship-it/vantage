@@ -1,0 +1,512 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/krzysztofcieciwa07-ship-it/vantage/blob/main/contracts/afe-api-v1/afe-event-envelope-v1.schema.json",
+  "title": "AFE Event Envelope v1 (draft)",
+  "description": "Transport-neutral AFE event envelope. Draft only; not implemented as a live API.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "occurred_at",
+    "producer",
+    "tenant_id",
+    "trace_id",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "afe.event.v1"
+    },
+    "event_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "event_type": {
+      "enum": [
+        "task.received",
+        "task.routed",
+        "gate.assessed",
+        "decision.issued",
+        "approval.requested",
+        "approval.verified",
+        "execution.permit.issued",
+        "execution.started",
+        "execution.completed",
+        "execution.blocked",
+        "evidence.appended",
+        "evidence.verified",
+        "sandbox.observed",
+        "incident.opened",
+        "incident.closed"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "component",
+        "version",
+        "source_commit"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "component": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "build_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "tenant_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "request_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "trace_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "correlation_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "causation_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor_type",
+        "actor_ref"
+      ],
+      "properties": {
+        "actor_type": {
+          "enum": [
+            "system",
+            "agent",
+            "human",
+            "tenant_api",
+            "service",
+            "unknown"
+          ]
+        },
+        "actor_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 192
+        },
+        "membership_version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "mission_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "run_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "task_digest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "payload_digest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_id",
+        "policy_version",
+        "policy_digest_sha256"
+      ],
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "policy_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "policy_digest_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gate",
+        "outcome",
+        "reason_codes"
+      ],
+      "properties": {
+        "gate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "outcome": {
+          "enum": [
+            "ALLOW",
+            "HUMAN_APPROVAL",
+            "BLOCK",
+            "UNKNOWN"
+          ]
+        },
+        "risk_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "reason_codes": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          }
+        },
+        "approval_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 192
+        },
+        "decided_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN",
+            "NOT_ASSESSED"
+          ]
+        },
+        "verifier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "verification_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 192
+        },
+        "verified_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "records"
+      ],
+      "properties": {
+        "records": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/evidenceReference"
+          }
+        },
+        "chain_tip_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "integrity_scheme": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "NOT_REQUESTED",
+            "PENDING",
+            "NOT_AUTHORIZED",
+            "AUTHORIZED",
+            "CONSUMED",
+            "EXPIRED",
+            "REVOKED",
+            "UNKNOWN"
+          ]
+        },
+        "permit_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 192
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "resource_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 192
+        },
+        "request_digest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "permit_digest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "policy_digest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "approval_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 192
+        },
+        "nonce": {
+          "$ref": "#/$defs/uuid"
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "state": {
+                    "const": "AUTHORIZED"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              {
+                "properties": {
+                  "state": {
+                    "const": "CONSUMED"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              {
+                "properties": {
+                  "state": {
+                    "const": "EXPIRED"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              {
+                "properties": {
+                  "state": {
+                    "const": "REVOKED"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "required": [
+              "permit_ref",
+              "action",
+              "resource_ref",
+              "request_digest_sha256",
+              "permit_digest_sha256",
+              "policy_digest_sha256",
+              "nonce",
+              "issued_at",
+              "expires_at",
+              "idempotency_key"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "permit_ref"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "sandbox": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assertion"
+      ],
+      "properties": {
+        "assertion": {
+          "enum": [
+            "NOT_RUN",
+            "SIMULATION_ONLY",
+            "ISOLATED_EXECUTION_VERIFIED",
+            "FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "environment_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 192
+        },
+        "policy_digest_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "maxProperties": 64,
+      "description": "Event-specific non-secret data. Producers must enforce event-specific size and depth limits.",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "evidenceReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "record_id",
+        "record_type",
+        "record_hash_sha256"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "record_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "record_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "record_hash_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "previous_hash_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "signature_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 192
+        }
+      }
+    }
+  }
+}
