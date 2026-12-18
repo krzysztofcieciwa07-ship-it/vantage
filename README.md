@@ -25,7 +25,7 @@ This README describes the code present on the repository's `main` baseline. A wo
 - Source trust weights and the in-memory block counter are prototype policy inputs, not a validated risk model or durable reputation system.
 - `LLMRuntime` uses an OpenAI-compatible HTTP API when configured. CI demonstrations use `DeterministicProvider`; these do not prove a live model call.
 - `HybridLLMRuntime` tests exact text equality between provider outputs. Agreement does not establish factual correctness or independent verification.
-- The fallback wrapper can switch to a deterministic provider after a primary provider exception. A successful fallback is not evidence that the primary model was available.
+- The LLM fallback is disabled by default. Deterministic fallback requires explicit `VANTAGE_LLM_ALLOW_DETERMINISTIC_FALLBACK=true` opt-in, and fallback outputs are labelled `fallback:` so they cannot be mistaken for primary-provider output.
 - CFR-18 is a separate exercise inside this repository. Its presence does not establish that the larger Vantage product or a hosted range is deployed securely.
 
 ## Decision contract
@@ -78,6 +78,10 @@ The OpenAI-compatible provider reads:
 - `LLM_BASE_URL` (defaults to `https://api.openai.com/v1`)
 - `LLM_API_KEY`
 - `LLM_MODEL` (defaults to `gpt-5` in the current source)
+- `VANTAGE_LLM_ALLOWED_HOSTS` (optional comma-separated exact HTTPS host allowlist; defaults to `api.openai.com`)
+- `VANTAGE_LLM_ALLOW_DETERMINISTIC_FALLBACK` (defaults to `false`; set to `true` only when deterministic fallback is explicitly acceptable)
+
+Remote LLM endpoints require HTTPS and an exact hostname allowlist entry. HTTP is accepted only for loopback addresses (`localhost`, `127.0.0.1`, `::1`) for local self-hosted providers. URL userinfo, query strings, fragments, unlisted hosts and remote nonstandard HTTPS ports are rejected. HTTP redirects are not followed, preventing bearer credentials from being forwarded to a redirect target.
 
 Never commit API keys. A deterministic provider is used by the checked-in E2E examples.
 
